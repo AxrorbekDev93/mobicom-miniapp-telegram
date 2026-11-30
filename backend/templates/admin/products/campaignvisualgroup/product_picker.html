@@ -1,0 +1,25 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<style>
+.cp-box{padding:20px;border:1px solid #ddd;border-radius:12px;margin-bottom:18px}.cp-controls{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.cp-controls label{display:flex;flex-direction:column;gap:6px}.cp-controls input,.cp-controls select{padding:10px;border:1px solid #ccc;border-radius:8px;max-width:100%}.cp-button{padding:10px 16px!important;border-radius:8px!important;background:#e92149!important;color:white!important;cursor:pointer;border:0}.cp-table{width:100%;border-collapse:collapse}.cp-table th,.cp-table td{padding:12px;border-bottom:1px solid #ddd;text-align:left}.cp-muted{color:#666;font-size:13px}.cp-nav{display:flex;gap:18px;align-items:center;margin-top:18px}.cp-actions{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}.cp-scroll{overflow:auto}
+</style>
+<section class="cp-box">
+<h1>{{ title }}</h1>
+<p>Faqat “{{ group_object.campaign.title }}” aksiyasidagi <strong>{{ campaign_total }}</strong> ta mahsulot. Ushbu highlight/posterga biriktirilgan: <strong>{{ assigned_total }}</strong> ta.</p>
+<p class="cp-muted">Guruhlar mahsulotning guruh maydonidan, u to‘ldirilmagan bo‘lsa nomidan ajratiladi. Qo‘shish oldingi tanlovlarni saqlaydi.</p>
+<form method="get" class="cp-controls">
+<label>Mahsulot guruhi<select name="group"><option value="">Barcha guruhlar — {{ campaign_total }}</option>{% for name,count in groups %}<option value="{{ name }}"{% if name == selected_group %} selected{% endif %}>{{ name }} — {{ count }}</option>{% endfor %}</select></label>
+<label>Nomi yoki SAP kodi<input type="search" name="q" value="{{ query }}" placeholder="Masalan: Lenyes, Airpods…"></label>
+<button type="submit" class="cp-button">Qidirish / filtrlash</button><a href="?">Tozalash</a><a href="{{ back_url }}">Highlight/posterga qaytish</a>
+</form>
+</section>
+<form method="post" class="cp-box">{% csrf_token %}
+<p><strong>{{ filtered_total }}</strong> ta natija. Mahsulotlarni belgilang yoki tanlangan guruhni to‘liq qo‘shing.</p>
+<div class="cp-actions"><button type="submit" name="action" value="add_selected" class="cp-button">Belgilanganlarni qo‘shish</button>{% if selected_group %}<button type="submit" name="action" value="add_filtered" class="cp-button">{% if query %}Filtrdagi{% else %}Guruhdagi{% endif %} {{ filtered_total }} ta mahsulotni qo‘shish</button>{% endif %}</div>
+<div class="cp-scroll"><table class="cp-table"><thead><tr><th><input type="checkbox" id="cp-all" aria-label="Shu sahifadagi mahsulotlarni belgilash"></th><th>Mahsulot</th><th>SAP kodi</th><th>Guruh</th><th>Holat</th></tr></thead><tbody>
+{% for product in page_obj %}<tr><td><input type="checkbox" name="products" value="{{ product.pk }}" aria-label="{{ product.name }}"></td><td>{{ product.name }}</td><td>{{ product.sap_id }}</td><td>{{ product.picker_group }}</td><td>{% if product.picker_selected %}✓ Qo‘shilgan{% else %}Tanlanmagan{% endif %}</td></tr>{% empty %}<tr><td colspan="5">Bu filtr bo‘yicha mahsulot topilmadi.</td></tr>{% endfor %}
+</tbody></table></div>
+<div class="cp-nav">{% if page_obj.has_previous %}<a href="?{{ page_query }}&amp;page={{ page_obj.previous_page_number }}">← Oldingi</a>{% endif %}<span>{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>{% if page_obj.has_next %}<a href="?{{ page_query }}&amp;page={{ page_obj.next_page_number }}">Keyingi →</a>{% endif %}</div>
+</form>
+<script>document.getElementById('cp-all').addEventListener('change',function(){document.querySelectorAll('input[name="products"]').forEach(x=>x.checked=this.checked)});</script>
+{% endblock %}

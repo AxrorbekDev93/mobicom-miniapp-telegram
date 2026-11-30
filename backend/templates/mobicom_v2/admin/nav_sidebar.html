@@ -1,0 +1,11 @@
+{% load static mobicom_ui %}{% mobicom_catalog as mobi_catalog %}
+<button type="button" class="mobi-nav-shade" x-cloak x-show="sidebarMobileOpen" x-on:click="sidebarMobileOpen=false" aria-label="Menyuni yopish"></button>
+<div class="mobi-nav-frame" x-bind:class="{'mobi-nav-mobile':sidebarMobileOpen,'mobi-nav-collapsed':!sidebarDesktopOpen}">
+<aside id="nav-sidebar" class="mobi-nav" aria-label="Asosiy menyu" x-on:keydown.escape.window="sidebarMobileOpen=false">
+    <div class="mobi-nav-brand"><a href="{{ mobi_catalog.home }}" aria-label="Mobicom bosh sahifa"><img src="{% static 'mobicom_ui/logo.svg' %}" alt="Mobicom"><span>BOSHQARUV PANELI</span></a><button class="mobi-icon-button mobi-nav-close" type="button" x-on:click="sidebarMobileOpen=false" aria-label="Menyuni yopish"><span class="material-symbols-outlined">close</span></button></div>
+    <nav class="mobi-nav-links" id="mobi-nav-links"><div class="mobi-nav-caption">ASOSIY</div>
+        <div class="mobi-nav-primary">{% for item in mobi_catalog.primary %}<a href="{{ item.url }}" class="mobi-nav-link {% if item.active %}is-active{% endif %}" {% if item.active %}aria-current="page"{% endif %} data-mobi-search="{{ item.search }}"><span class="material-symbols-outlined">{{ item.icon }}</span><span>{{ item.title }}</span></a>{% endfor %}</div>
+        <div class="mobi-nav-caption mobi-nav-section-caption">BARCHA BO‘LIMLAR</div>
+        {% for group in mobi_catalog.groups %}<details class="mobi-nav-group{% if group.active %} is-active{% endif %}" {% if group.active %}open{% endif %}><summary><span class="material-symbols-outlined">{{ group.icon }}</span><span>{{ group.title }}</span><span class="material-symbols-outlined mobi-chevron">expand_more</span></summary><div class="mobi-nav-group-items">{% for item in group.items %}<a href="{{ item.url }}" class="mobi-nav-link {% if item.active %}is-active{% endif %}" {% if item.active %}aria-current="page"{% endif %} data-mobi-search="{{ item.search }}"><span>{{ item.title }}</span></a>{% endfor %}</div></details>{% endfor %}
+    </nav>
+</aside></div>

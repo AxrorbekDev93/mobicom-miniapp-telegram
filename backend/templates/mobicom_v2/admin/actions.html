@@ -1,0 +1,7 @@
+{% extends "admin/actions.html" %}
+{% block actions-submit %}
+<button type="submit" name="index" value="{{ action_index|default:0 }}" class="mobi-action-run" title="Tanlangan amalni bajarish" style="display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:8px 16px;background:#991b1b;color:#fff;border:1px solid #fff5;border-radius:6px;font-weight:600;white-space:nowrap;cursor:pointer">Run</button>
+<script>
+(()=>{const script=document.currentScript,group=script.parentElement,button=group.querySelector('.mobi-action-run'),select=group.querySelector('select[name=action]');if(!button||!select)return;const update=()=>{const deletion=select.value==='delete_selected';button.textContent=deletion?'O‘chirish':'Run';button.disabled=!select.value;button.style.opacity=select.value?'1':'.55';button.title=deletion?'Tanlangan yozuvlarni o‘chirishni ko‘rib chiqish':'Tanlangan amalni bajarish';};select.addEventListener('change',update);update();})();
+</script>
+{% endblock %}

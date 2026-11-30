@@ -1,0 +1,65 @@
+{% load analytics_numbers %}
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <h2>Do‘konlar savdosi</h2>
+      <p class="sub">Mini App’da tanlangan davrda tushgan va yakunlangan buyurtmalar.</p>
+    </div>
+    <span class="tag">{{ store_report.rows|length }} ta do‘kon</span>
+  </div>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr><th scope="col">Do‘kon</th><th scope="col">Savdo</th><th scope="col">Faol mijozlar</th><th scope="col">Qotib qolgan mijozlar</th></tr>
+      </thead>
+      <tbody>
+        {% for row in store_report.rows %}
+        <tr>
+          <th scope="row">
+            {% if row.href %}<a href="{{ row.href }}">{{ row.name }}</a>{% else %}{{ row.name }}{% endif %}
+            {% if row.code %}<div class="sub">{{ row.code }}</div>{% endif %}
+          </th>
+          <td>
+            {% for value in row.money %}<div><strong>{{ value.amount|a2number }} {{ value.unit }}</strong></div>{% empty %}<strong>—</strong>{% endfor %}
+            <div class="sub">{{ row.orders|a2number }} ta buyurtma</div>
+          </td>
+          <td>{% if row.active_href %}<a class="tag" href="{{ row.active_href }}" aria-label="{{ row.name }} faol mijozlari">{{ row.active|a2number }}</a>{% else %}{{ row.active|a2number }}{% endif %}</td>
+          <td>{% if row.dormant_href %}<a class="tag" href="{{ row.dormant_href }}" aria-label="{{ row.name }} qotib qolgan mijozlari">{{ row.dormant|a2number }}</a>{% else %}{{ row.dormant|a2number }}{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4">Ko‘rsatish uchun do‘kon topilmadi.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="sub">Faol mijozlar — davr oxirigacha oxirgi {{ store_report.dormant_days }} kunda shu do‘kondan yakunlangan xaridi bor mijozlar. Qotib qolgan mijozlarning shu do‘kondagi oxirgi xaridiga {{ store_report.dormant_days }} kundan oshgan.</p>
+</section>
+{% with details=store_report.details %}
+{% if details %}
+<section class="panel" id="store-customers">
+  <div class="panel-head">
+    <div><h2>{{ details.label }}</h2><p class="sub">{{ details.store }} · {{ details.page.paginator.count|a2number }} ta mijoz</p></div>
+    <a class="tag" href="{{ details.back }}">Barcha do‘konlar</a>
+  </div>
+  <div class="scroll">
+    <table>
+      <thead><tr><th scope="col">Mijoz</th><th scope="col">SAP ID</th><th scope="col">Oxirgi xarid sanasi</th></tr></thead>
+      <tbody>
+        {% for buyer in details.page %}
+        <tr><td>{{ buyer.order__customer__full_name|default:'—' }}</td><td>{{ buyer.order__customer__sap_id|default:'—' }}</td><td>{{ buyer.last_purchase|date:'d.m.Y' }}</td></tr>
+        {% empty %}
+        <tr><td colspan="3">Bu guruhda mijoz topilmadi.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if details.page.paginator.num_pages > 1 %}
+  <div class="panel-head">
+    {% if details.prev %}<a class="tag" href="{{ details.prev }}">Oldingi</a>{% endif %}
+    <span class="sub">{{ details.page.number }} / {{ details.page.paginator.num_pages }}</span>
+    {% if details.next %}<a class="tag" href="{{ details.next }}">Keyingi</a>{% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+{% endwith %}

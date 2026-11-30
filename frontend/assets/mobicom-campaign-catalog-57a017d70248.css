@@ -1,0 +1,17 @@
+.campaign-long-banner, .campaign-existing-banners { margin: 0 19px 14px; }
+.campaign-long-banner img { display: block; width: 100%; height: auto; border-radius: 16px; }
+.campaign-existing-banners .feed-banner { width: 100%; margin: 0; }
+.campaign-highlights { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px 10px; margin: 16px 19px; }
+.campaign-highlight { display: flex; flex-direction: column; align-items: center; min-width: 0; gap: 7px; padding: 0; border: 0; background: transparent; color: #15202e; cursor: pointer; font: inherit; }
+.campaign-highlight img { box-sizing: border-box; display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border: 2px solid transparent; border-radius: 50%; }
+.campaign-highlight span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-align: center; font-size: 11px; line-height: 14px; font-weight: 500; width: 100%; }
+.campaign-highlight[aria-pressed="true"] img { border-color: #1683df; padding: 2px; }
+.campaign-highlight[aria-pressed="true"] span { color: #0879d5; }
+.campaign-promo-cards { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px; margin: 16px 19px 20px; }
+.campaign-promo-card { box-sizing: border-box; display: block; min-width: 0; padding: 0; border: 2px solid transparent; border-radius: 13px; overflow: hidden; background: #fff; cursor: pointer; }
+.campaign-promo-card img { display: block; width: 100%; aspect-ratio: 4/5; height: auto; object-fit: cover; }
+.campaign-promo-card[aria-pressed="true"] { border-color: #1683df; }
+.campaign-products-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 18px 19px 12px; }
+.campaign-products-heading h2 { margin: 0; font-size: 16px; line-height: 21px; font-weight: 500; }
+.campaign-products-heading button { flex-shrink: 0; border: 1px solid #d8e7f7; border-radius: 9px; padding: 8px 10px; background: #fff; color: #0879d5; cursor: pointer; font: inherit; font-size: 11px; }
+.campaign-highlights button:focus-visible, .campaign-promo-cards button:focus-visible, .campaign-products-heading button:focus-visible { outline: 2px solid #1683df; outline-offset: 3px; }

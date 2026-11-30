@@ -1,0 +1,153 @@
+
+<p>Legacy diagnostika: bu sahifadagi tarixiy session/counter yozuvlari Analytics 2.0 KPI emas. Ular V2 raqamlariga qo‘shilmaydi. Client order eventlari haqiqiy savdo hisoblanmaydi.</p>
+<style>
+  .mr-wrap { padding:22px; }
+  .mr-head { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; margin-bottom:20px; }
+  .mr-title { margin:0; font-size:28px; font-weight:850; color:#374151; }
+  .mr-subtitle { color:#6b7280; margin-top:6px; }
+  .mr-actions { display:flex; gap:10px; align-items:end; flex-wrap:wrap; background:#fff; border:1px solid #e5e7eb; border-radius:14px; padding:14px; }
+  .mr-btn { padding:8px 12px; border-radius:8px; border:1px solid #d1d5db; background:#fff; color:#111827; text-decoration:none; font-weight:600; }
+  .mr-btn-red { background:#dc2626; color:#fff !important; border-color:#dc2626; }
+  .mr-table { width:100%; border-collapse:collapse; background:#fff; border:1px solid #e5e7eb; border-radius:14px; overflow:hidden; margin-top:14px; }
+  .mr-table th { background:#f9fafb; color:#374151; text-align:left; padding:13px; font-weight:800; border-bottom:1px solid #e5e7eb; }
+  .mr-table td { padding:12px 13px; border-bottom:1px solid #f3f4f6; vertical-align:middle; }
+  .mr-product { display:flex; align-items:center; gap:10px; }
+  .mr-product img { width:44px; height:44px; object-fit:contain; background:#f9fafb; border:1px solid #eee; border-radius:10px; }
+  .mr-muted { color:#6b7280; }
+  .mr-badge { display:inline-flex; padding:4px 8px; border-radius:999px; background:#f3f4f6; font-size:12px; font-weight:800; }
+  .mr-green { background:#dcfce7; color:#166534; }
+  .mr-red { background:#fee2e2; color:#991b1b; }
+</style>
+
+<div class="mr-wrap">
+  <div class="mr-head">
+    <div>
+      <h1 class="mr-title">{{ report_title }}</h1>
+      <div class="mr-subtitle">{{ report_subtitle }}</div>
+    </div>
+
+    <form method="get" class="mr-actions"><input type="hidden" name="legacy" value="{{ legacy_mode }}">
+      <a class="mr-btn" href="?legacy=summary&amp;from={{ date_from }}&amp;to={{ date_to }}">← Analitikaga qaytish</a>
+      <a class="mr-btn" href="?legacy={{ legacy_mode }}&amp;quick=today">Bugun</a>
+      <a class="mr-btn" href="?legacy={{ legacy_mode }}&amp;quick=7d">7 kun</a>
+      <a class="mr-btn" href="?legacy={{ legacy_mode }}&amp;quick=30d">30 kun</a>
+      <div><label>Dan</label><br><input type="date" name="from" value="{{ date_from }}"></div>
+      <div><label>Gacha</label><br><input type="date" name="to" value="{{ date_to }}"></div>
+      <button type="submit" class="mr-btn mr-btn-red">Ko‘rsatish</button>
+    </form>
+  </div>
+
+  {% if report_type == "sessions" %}
+  <table class="mr-table">
+    <thead>
+      <tr>
+        <th>Mijoz</th>
+        <th>Telegram ID</th>
+        <th>Boshlangan</th>
+        <th>Oxirgi aktivlik</th>
+        <th>Davomiylik</th>
+        <th>Event</th>
+        <th>Ko‘rish</th>
+        <th>Savat</th>
+        <th>Buyurtma</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in rows %}
+      <tr>
+        <td><strong>{{ s.customer.full_name|default:"-" }}</strong><br><span class="mr-muted">{{ s.customer.sap_id|default:"" }}</span></td>
+        <td>{{ s.telegram_id|default:"-" }}</td>
+        <td>{{ s.started_at }}</td>
+        <td>{{ s.last_seen_at }}</td>
+        <td>{{ s.duration_seconds }} sec</td>
+        <td>{{ s.events_count }}</td>
+        <td>{{ s.product_views_count }}</td>
+        <td>{{ s.add_to_cart_count }}</td>
+        <td>—</td>
+        <td>
+          {% if s.server_orders %}
+            <span class="mr-badge mr-green">Buyurtma bergan</span>
+          {% elif s.add_to_cart_count %}
+            <span class="mr-badge">Savat hodisasi bor</span>
+          {% else %}
+            <span class="mr-badge mr-red">Xarid holati aniqlanmagan</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="10">Ma’lumot yo‘q</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  {% if report_type == "customers" %}
+  <table class="mr-table">
+    <thead>
+      <tr>
+        <th>Mijoz</th>
+        <th>SAP ID</th>
+        <th>Telegram ID</th>
+        <th>Session</th>
+        <th>Ko‘rish</th>
+        <th>Savat</th>
+        <th>Buyurtma</th>
+        <th>Vaqt</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td><strong>{{ row.customer__full_name }}</strong></td>
+        <td>{{ row.customer__sap_id }}</td>
+        <td>{{ row.telegram_id }}</td>
+        <td>{{ row.sessions_count }}</td>
+        <td>{{ row.product_views|default:0 }}</td>
+        <td>{{ row.add_to_cart|default:0 }}</td>
+        <td>Ma’lumot mavjud emas (P1)</td>
+        <td>{{ row.total_duration|default:0 }} sec</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8">Ma’lumot yo‘q</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  {% if report_type == "products_cart" or report_type == "products_viewed" %}
+  <table class="mr-table">
+    <thead>
+      <tr>
+        <th>Mahsulot</th>
+        <th>SAP ID</th>
+        <th>Kategoriya</th>
+        <th>{% if report_type == "products_cart" %}Savatga qo‘shish{% else %}Ko‘rishlar{% endif %}</th>
+        <th>Unique mijoz</th>
+        <th>Unique session</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in rows %}
+      <tr>
+        <td>
+          <div class="mr-product">
+            {% if p.image %}<img src="{{ p.image }}">{% endif %}
+            <strong>{{ p.name }}</strong>
+          </div>
+        </td>
+        <td>{{ p.sap_id }}</td>
+        <td>{{ p.category }}</td>
+        <td><span class="mr-badge {% if report_type == 'products_cart' %}mr-green{% endif %}">{{ p.events_count }}</span></td>
+        <td>{{ p.unique_customers }}</td>
+        <td>{{ p.unique_sessions }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6">Ma’lumot yo‘q</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+
+{% if legacy_page %}<nav class="a2-page" aria-label="Tarixiy hisobot sahifalari">{% if legacy_prev %}<a href="{{ legacy_prev }}">← Oldingi</a>{% endif %}<span>{{ legacy_page.number }}/{{ legacy_page.paginator.num_pages }} sahifa; {{ legacy_page.paginator.count }} qator</span>{% if legacy_next %}<a href="{{ legacy_next }}">Keyingi →</a>{% endif %}</nav>{% endif %}

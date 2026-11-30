@@ -1,0 +1,40 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<style>
+#order-restore-dialog {max-height:calc(100vh - 32px);overflow:auto;box-sizing:border-box;font-size:14px;line-height:1.5}
+#order-restore-dialog h1 {font-size:22px;font-weight:650;margin:0 0 16px}
+#order-restore-dialog p {margin:0 0 12px}
+#order-restore-dialog form {margin-top:20px}
+#order-restore-dialog label {display:block;font-weight:600;margin-bottom:6px}
+#order-restore-dialog textarea {box-sizing:border-box;width:100%;min-height:104px;padding:10px;border:1px solid #94a3b8;border-radius:8px;background:var(--body-bg,#fff);color:inherit;resize:vertical}
+#order-restore-dialog input[type=checkbox] {width:18px;height:18px;accent-color:#1d4ed8}
+#order-restore-dialog button {display:inline-block;background:#1d4ed8;color:white;border:0;border-radius:8px;padding:11px 16px;font-weight:600;cursor:pointer}
+#restore-cancel {display:inline-block;padding:11px 8px;margin-left:6px;text-decoration:underline}
+#order-restore-dialog .errorlist {color:#b91c1c;margin:8px 0}
+#order-restore-dialog::backdrop {background:rgba(15,23,42,.45)}
+</style>
+<dialog open id="order-restore-dialog" aria-modal="true" aria-labelledby="restore-title" style="position:relative;margin:1rem auto;padding:2rem;max-width:38rem;width:90%;border:1px solid #94a3b8;border-radius:12px;background:var(--body-bg,#fff);color:var(--body-fg,#111)">
+<h1 id="restore-title">Buyurtmani tiklash</h1>
+<p><strong>{{ original.order_number }}</strong>: Bekor qilingan → Yangi</p>
+<p>Mahsulotlar, narxlar va mijoz saqlanadi. Smartupga avtomatik qayta yuborilmaydi. Ombor qoldig‘i va qaytarilgan chegirmalar tekshiriladi.</p>
+{% if original.archived_at %}<p>Buyurtma arxivdan ham chiqariladi.</p>{% endif %}
+<p>Tarixiy chegirma summasi saqlanadi. Qaytarilgan chegirma o‘rni mavjud bo‘lsa qayta band qilinadi. Yetarli qoldiq va tasdiqlangan ombor importi talab qilinadi.</p>
+<form method="post">{% csrf_token %}{{ form.as_p }}
+<button type="submit" class="default">Tasdiqlash va tiklash</button>
+<a id="restore-cancel" href="{{ back_url }}">Bekor qilish</a>
+</form>
+</dialog>
+<script>
+(function () {
+  const dialog = document.getElementById('order-restore-dialog');
+  if (typeof dialog.showModal === 'function') {
+    dialog.close();
+    dialog.showModal();
+  }
+  dialog.addEventListener('cancel', function (event) {
+    event.preventDefault();
+    window.location.assign(document.getElementById('restore-cancel').href);
+  });
+})();
+</script>
+{% endblock %}

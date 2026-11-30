@@ -1,0 +1,248 @@
+from django.db import models
+
+
+class Category(models.Model):
+    name = models.CharField(max_length=255, unique=True)
+    slug = models.SlugField(max_length=255, unique=True)
+    image = models.ImageField(upload_to='categories/', blank=True, null=True, verbose_name='Rasm')
+    sort_order = models.PositiveIntegerField(default=0)
+    home_sort_order = models.PositiveIntegerField(default=0, verbose_name="Bosh sahifa tartibi")
+    category_sort_order = models.PositiveIntegerField(default=0, verbose_name="Kategoriya ichidagi tartib")
+    is_active = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "categories"
+        ordering = ["sort_order", "name"]
+        verbose_name = "Category"
+        verbose_name_plural = "Categories"
+
+    def __str__(self):
+        return self.name
+
+
+class Product(models.Model):
+
+    @property
+    def has_base_price(self):
+        candidates = [
+            getattr(self, "price_tashkent", None),
+            getattr(self, "price_navoiy", None),
+            getattr(self, "price_viloyat", None),
+            getattr(self, "base_price", None),
+            getattr(self, "price", None),
+        ]
+        for value in candidates:
+            try:
+                if value is not None and float(value) > 0:
+                    return True
+            except Exception:
+                pass
+        return False
+
+    @property
+    def has_stock(self):
+        # Real stock source: stores.ProductStock -> related_name="store_stocks"
+        try:
+            if self.store_stocks.filter(quantity__gt=0).exists():
+                return True
+        except Exception:
+            pass
+
+        # fallback fields
+        for field_name in ["stock_local", "stock_tashkent", "local_stock", "tashkent_stock"]:
+            value = getattr(self, field_name, None)
+            try:
+                if value is not None and float(value) > 0:
+                    return True
+            except Exception:
+                pass
+
+        return False
+
+    @property
+    def has_image(self):
+        img = getattr(self, "image", None)
+        if img:
+            return True
+
+        image_url = getattr(self, "image_url", None)
+        if isinstance(image_url, str) and image_url.strip():
+            return True
+
+        return False
+
+    @property
+    def is_catalog_ready(self):
+        return self.has_base_price and self.has_stock and self.has_image
+
+    category = models.ForeignKey(
+        Category,
+        on_delete=models.PROTECT,
+        related_name="products",
+    )
+
+    sap_id = models.CharField(max_length=100, unique=True, db_index=True)
+    name = models.CharField(max_length=255)
+    description = models.TextField(blank=True, default="")
+    image_url = models.URLField(blank=True, default="")
+    image = models.ImageField(upload_to="products/", blank=True, null=True)
+
+    price_tashkent = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    price_navoiy = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    price_viloyat = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+
+    outlet_old_price = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    outlet_new_price = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    outlet_percent = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+
+    stock_local = models.IntegerField(default=0)
+    stock_tashkent = models.IntegerField(default=0)
+
+    is_active = models.BooleanField(default=True)
+    sort_order = models.PositiveIntegerField(default=0)
+    home_sort_order = models.PositiveIntegerField(default=0, verbose_name="Bosh sahifa tartibi")
+    category_sort_order = models.PositiveIntegerField(default=0, verbose_name="Kategoriya ichidagi tartib")
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "products"
+        ordering = ["sort_order", "name"]
+        verbose_name = "Product"
+        verbose_name_plural = "Products"
+
+    def __str__(self):
+        return f"{self.name} ({self.sap_id})"
+
+
+class ProductImageProxy(Product):
+    class Meta:
+        proxy = True
+        verbose_name = "Product Image"
+        verbose_name_plural = "Product Images"
+
+
+class ProductTopSortProxy(Product):
+    class Meta:
+        proxy = True
+        verbose_name = "TOP mahsulot tartibi"
+        verbose_name_plural = "TOP mahsulotlar tartibi"
+
+
+class HomeHeroBanner(models.Model):
+    title = models.CharField(max_length=255, blank=True, default="", verbose_name="Sarlavha")
+    subtitle = models.CharField(max_length=255, blank=True, default="", verbose_name="Qisqa matn")
+    image = models.ImageField(upload_to="hero/", verbose_name="Desktop rasm")
+    mobile_image = models.ImageField(upload_to="hero/mobile/", blank=True, null=True, verbose_name="Mobile rasm")
+    is_active = models.BooleanField(default=True, verbose_name="Faol")
+    order = models.PositiveIntegerField(default=0, verbose_name="Tartib")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["order", "-id"]
+        verbose_name = "Home Hero Banner"
+        verbose_name_plural = "Home Hero Banners"
+
+    def __str__(self):
+        return self.title or f"Hero Banner #{self.pk}"
+
+
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+
+
+
+
+class ProductVariant(models.Model):
+    parent = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        related_name="color_variants",
+        verbose_name="Asosiy mahsulot",
+    )
+    variant = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        related_name="variant_of_products",
+        verbose_name="Biriktirilgan mahsulot",
+    )
+    color_name = models.CharField("Rang nomi", max_length=50)
+    sort_order = models.PositiveIntegerField("Tartib", default=0)
+    is_active = models.BooleanField("Faol", default=True)
+
+    class Meta:
+        verbose_name = "Mahsulot rangi"
+        verbose_name_plural = "Mahsulot ranglari"
+        ordering = ("sort_order", "id")
+        unique_together = ("parent", "variant")
+
+    def __str__(self):
+        return f"{self.parent} → {self.color_name}"
+
+
+class HomeShortcut(models.Model):
+    title = models.CharField("Nomi", max_length=80)
+    image = models.ImageField("Rasm/Icon", upload_to="home_shortcuts/")
+    category = models.ForeignKey(
+        "products.Category",
+        verbose_name="Kategoriya",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="home_shortcuts",
+    )
+    custom_url = models.CharField("Custom URL", max_length=255, blank=True, default="")
+    sort_order = models.PositiveIntegerField("Tartib", default=0)
+    is_active = models.BooleanField("Faol", default=True)
+
+    class Meta:
+        verbose_name = "Bosh sahifa shortcut"
+        verbose_name_plural = "Bosh sahifa shortcutlari"
+        ordering = ["sort_order", "id"]
+
+    def __str__(self):
+        return self.title
+
+class ProductNewBadge(models.Model):
+    product = models.OneToOneField(
+        Product,
+        on_delete=models.CASCADE,
+        related_name="new_badge",
+        verbose_name="Mahsulot"
+    )
+    is_active = models.BooleanField(default=True, verbose_name="Aktiv")
+    new_until = models.DateField(null=True, blank=True, verbose_name="Yangilik tugash sanasi")
+    note = models.CharField(max_length=255, blank=True, verbose_name="Izoh")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Yangilik mahsulot"
+        verbose_name_plural = "Yangilik mahsulotlar"
+
+    def __str__(self):
+        return f"{self.product.sap_id} - {self.product.name}"
+
+
+class NewProductInbox(models.Model):
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        related_name="new_inbox_items",
+        verbose_name="Mahsulot"
+    )
+    sap_id = models.CharField(max_length=64, db_index=True)
+    source = models.CharField(max_length=50, default="manual", verbose_name="Manba")
+    is_processed = models.BooleanField(default=False, verbose_name="Ko'rib chiqilgan")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Bugun qo'shilgan mahsulot"
+        verbose_name_plural = "Bugun qo'shilgan mahsulotlar"
+
+    def __str__(self):
+        return f"{self.sap_id} - {self.product.name}"

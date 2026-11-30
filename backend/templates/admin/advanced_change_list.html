@@ -1,0 +1,236 @@
+{% extends "admin/change_list.html" %}
+
+{% block content %}
+<style>
+    .mc-open-advanced-wrap{
+        display:flex;
+        justify-content:flex-end;
+        margin-bottom:16px;
+    }
+    .mc-open-advanced{
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        min-height:44px;
+        padding:0 18px;
+        border-radius:12px;
+        border:1px solid #d0d5dd;
+        background:#fff;
+        color:#344054;
+        font-weight:700;
+        cursor:pointer;
+        box-shadow:0 1px 2px rgba(0,0,0,.04);
+    }
+    .mc-open-advanced:hover{ background:#f9fafb; }
+
+    .mc-adv-overlay{
+        position:fixed;
+        inset:0;
+        background:rgba(17,24,39,.45);
+        opacity:0;
+        visibility:hidden;
+        transition:.2s ease;
+        z-index:9998;
+    }
+    .mc-adv-overlay.is-open{
+        opacity:1;
+        visibility:visible;
+    }
+
+    .mc-adv-drawer{
+        position:fixed;
+        top:0;
+        right:0;
+        width:min(560px, 100%);
+        height:100vh;
+        background:#fff;
+        box-shadow:-8px 0 30px rgba(0,0,0,.14);
+        transform:translateX(100%);
+        transition:.25s ease;
+        z-index:9999;
+        display:flex;
+        flex-direction:column;
+    }
+    .mc-adv-drawer.is-open{ transform:translateX(0); }
+
+    .mc-adv-head{
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        padding:22px 22px 16px;
+        border-bottom:1px solid #eaecf0;
+    }
+    .mc-adv-title{
+        margin:0;
+        font-size:20px;
+        line-height:1.2;
+        font-weight:800;
+        color:#101828;
+    }
+    .mc-adv-close{
+        border:none;
+        background:transparent;
+        font-size:28px;
+        line-height:1;
+        cursor:pointer;
+        color:#667085;
+    }
+    .mc-adv-body{
+        padding:20px 22px 24px;
+        overflow:auto;
+        flex:1;
+    }
+    .mc-adv-grid{
+        display:grid;
+        grid-template-columns:1fr;
+        gap:16px;
+    }
+    .mc-adv-field label{
+        display:block;
+        font-size:14px;
+        font-weight:700;
+        margin-bottom:8px;
+        color:#111827;
+    }
+    .mc-adv-field input,
+    .mc-adv-field select{
+        width:100%;
+        min-height:46px;
+        border:1px solid #d0d5dd;
+        border-radius:12px;
+        padding:10px 14px;
+        background:#fff;
+        font-size:14px;
+    }
+    .mc-adv-actions{
+        display:flex;
+        gap:12px;
+        flex-wrap:wrap;
+        margin-top:20px;
+    }
+    .mc-adv-btn{
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        min-height:46px;
+        padding:0 18px;
+        border-radius:12px;
+        font-weight:700;
+        text-decoration:none;
+        cursor:pointer;
+        border:1px solid transparent;
+    }
+    .mc-adv-btn-primary{
+        background:#16a34a;
+        color:#fff;
+    }
+    .mc-adv-btn-primary:hover{ background:#15803d; }
+    .mc-adv-btn-secondary{
+        background:#fff;
+        color:#344054;
+        border-color:#d0d5dd;
+    }
+    .mc-adv-btn-secondary:hover{ background:#f9fafb; }
+</style>
+
+<div class="mc-open-advanced-wrap">
+    <button type="button" class="mc-open-advanced" id="mcOpenAdvanced">Filtrlar</button>
+</div>
+
+<div class="mc-adv-overlay" id="mcAdvOverlay"></div>
+
+<aside class="mc-adv-drawer" id="mcAdvDrawer" aria-hidden="true">
+    <div class="mc-adv-head">
+        <h2 class="mc-adv-title">{{ advanced_filter_title|default:"Kengaytirilgan qidiruv" }}</h2>
+        <button type="button" class="mc-adv-close" id="mcCloseAdvanced">&times;</button>
+    </div>
+
+    <div class="mc-adv-body">
+        <form method="get">
+            <div class="mc-adv-grid">
+                {% for field in advanced_filter_fields %}
+                    <div class="mc-adv-field">
+                        <label for="adv_{{ field.name }}">{{ field.label }}</label>
+
+                        {% if field.type == "select" or field.type == "bool" %}
+                            <select name="{{ field.name }}" id="adv_{{ field.name }}">
+                                <option value="">Barchasi</option>
+                                {% for opt in field.options %}
+                                    <option value="{{ opt.value }}" {% if opt.selected %}selected{% endif %}>{{ opt.label }}</option>
+                                {% endfor %}
+                            </select>
+                        {% else %}
+                            <input
+                                type="text"
+                                name="{{ field.name }}"
+                                id="adv_{{ field.name }}"
+                                value="{{ field.current_value }}"
+                                placeholder="{{ field.label }}"
+                            >
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="mc-adv-actions">
+                <button type="submit" class="mc-adv-btn mc-adv-btn-primary">Qidirish</button>
+                <a href="?" class="mc-adv-btn mc-adv-btn-secondary">Tozalash</a>
+            </div>
+        </form>
+    </div>
+</aside>
+
+{{ block.super }}
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const openBtn = document.getElementById("mcOpenAdvanced");
+    const closeBtn = document.getElementById("mcCloseAdvanced");
+    const drawer = document.getElementById("mcAdvDrawer");
+    const overlay = document.getElementById("mcAdvOverlay");
+
+    if (!openBtn || !closeBtn || !drawer || !overlay) return;
+
+    function openDrawer() {
+        drawer.classList.add("is-open");
+        overlay.classList.add("is-open");
+        drawer.setAttribute("aria-hidden", "false");
+        document.body.style.overflow = "hidden";
+    }
+
+    function closeDrawer() {
+        drawer.classList.remove("is-open");
+        overlay.classList.remove("is-open");
+        drawer.setAttribute("aria-hidden", "true");
+        document.body.style.overflow = "";
+    }
+
+    openBtn.addEventListener("click", openDrawer);
+    closeBtn.addEventListener("click", closeDrawer);
+    overlay.addEventListener("click", closeDrawer);
+
+    document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") closeDrawer();
+    });
+
+    // native filterlarni yashirish
+    Array.from(document.querySelectorAll("button, a")).forEach((el) => {
+        if (el.id === "mcOpenAdvanced") return;
+        const txt = (el.textContent || "").trim();
+        if (txt === "Filters" || txt === "Filtrlar") {
+            el.style.display = "none";
+        }
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    const advancedKeys = [{% for field in advanced_filter_fields %}"{{ field.name }}",{% endfor %}];
+
+    const hasAdvancedValue = advancedKeys.some((key) => {
+        const val = params.get(key);
+        return val !== null && val !== "";
+    });
+
+    if (hasAdvancedValue) openDrawer();
+});
+</script>
+{% endblock %}

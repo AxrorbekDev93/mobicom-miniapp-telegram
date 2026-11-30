@@ -1,0 +1,282 @@
+{% extends "admin/change_form.html" %}
+{% load static %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'admin_custom/admin_ui.css' %}">
+    <style>
+        /* ===== Compact spacing ===== */
+        body.app-customers.model-customer.change-form .module,
+        body.app-customers.model-customer.change-form fieldset.module,
+        body.app-customers.model-customer.change-form .inline-group,
+        body.app-customers.model-customer.change-form .submit-row,
+        body.app-registrations.model-pendingregistration.change-form .module,
+        body.app-registrations.model-pendingregistration.change-form fieldset.module,
+        body.app-registrations.model-pendingregistration.change-form .inline-group,
+        body.app-registrations.model-pendingregistration.change-form .submit-row{
+            border-radius:16px !important;
+            border:1px solid #e5e7eb !important;
+            box-shadow:0 8px 24px rgba(15,23,42,.06) !important;
+            background:#fff !important;
+            overflow:hidden !important;
+            margin-bottom:14px !important;
+        }
+
+        body.app-customers.model-customer.change-form .main > .module,
+        body.app-customers.model-customer.change-form .main > fieldset.module,
+        body.app-registrations.model-pendingregistration.change-form .main > .module,
+        body.app-registrations.model-pendingregistration.change-form .main > fieldset.module{
+            margin-bottom:14px !important;
+        }
+
+        body.app-customers.model-customer.change-form fieldset.module h2,
+        body.app-customers.model-customer.change-form .inline-group h2,
+        body.app-registrations.model-pendingregistration.change-form fieldset.module h2,
+        body.app-registrations.model-pendingregistration.change-form .inline-group h2{
+            margin:0 !important;
+            padding:12px 16px !important;
+            background:#f8fafc !important;
+            color:#111827 !important;
+            font-size:15px !important;
+            font-weight:700 !important;
+            border-bottom:1px solid #e5e7eb !important;
+        }
+
+        body.app-customers.model-customer.change-form .form-row,
+        body.app-customers.model-customer.change-form .aligned .form-row,
+        body.app-customers.model-customer.change-form .fieldBox,
+        body.app-registrations.model-pendingregistration.change-form .form-row,
+        body.app-registrations.model-pendingregistration.change-form .aligned .form-row,
+        body.app-registrations.model-pendingregistration.change-form .fieldBox{
+            padding:10px 16px !important;
+            border-bottom:1px solid #f1f5f9 !important;
+            background:#fff !important;
+            margin:0 !important;
+        }
+
+        body.app-customers.model-customer.change-form .form-row:last-child,
+        body.app-customers.model-customer.change-form .aligned .form-row:last-child,
+        body.app-registrations.model-pendingregistration.change-form .form-row:last-child,
+        body.app-registrations.model-pendingregistration.change-form .aligned .form-row:last-child{
+            border-bottom:none !important;
+        }
+
+        body.app-customers.model-customer.change-form label,
+        body.app-registrations.model-pendingregistration.change-form label{
+            display:inline-block !important;
+            margin-bottom:6px !important;
+            color:#111827 !important;
+            font-size:14px !important;
+            font-weight:700 !important;
+        }
+
+        body.app-customers.model-customer.change-form .help,
+        body.app-customers.model-customer.change-form .helptext,
+        body.app-registrations.model-pendingregistration.change-form .help,
+        body.app-registrations.model-pendingregistration.change-form .helptext{
+            color:#6b7280 !important;
+            font-size:12px !important;
+            margin-top:4px !important;
+        }
+
+        body.app-customers.model-customer.change-form input[type="text"],
+        body.app-customers.model-customer.change-form input[type="number"],
+        body.app-customers.model-customer.change-form input[type="url"],
+        body.app-customers.model-customer.change-form input[type="email"],
+        body.app-customers.model-customer.change-form input[type="file"],
+        body.app-customers.model-customer.change-form input[type="date"],
+        body.app-customers.model-customer.change-form input[type="datetime-local"],
+        body.app-customers.model-customer.change-form select,
+        body.app-customers.model-customer.change-form textarea,
+        body.app-registrations.model-pendingregistration.change-form input[type="text"],
+        body.app-registrations.model-pendingregistration.change-form input[type="number"],
+        body.app-registrations.model-pendingregistration.change-form input[type="url"],
+        body.app-registrations.model-pendingregistration.change-form input[type="email"],
+        body.app-registrations.model-pendingregistration.change-form input[type="file"],
+        body.app-registrations.model-pendingregistration.change-form input[type="date"],
+        body.app-registrations.model-pendingregistration.change-form input[type="datetime-local"],
+        body.app-registrations.model-pendingregistration.change-form select,
+        body.app-registrations.model-pendingregistration.change-form textarea{
+            width:100% !important;
+            max-width:100% !important;
+            min-height:38px !important;
+            padding:8px 12px !important;
+            border:1px solid #d1d5db !important;
+            border-radius:12px !important;
+            background:#fff !important;
+            color:#111827 !important;
+            box-shadow:none !important;
+            margin:0 !important;
+        }
+
+        body.app-customers.model-customer.change-form textarea,
+        body.app-registrations.model-pendingregistration.change-form textarea{
+            min-height:110px !important;
+            resize:vertical !important;
+        }
+
+        body.app-customers.model-customer.change-form .readonly,
+        body.app-registrations.model-pendingregistration.change-form .readonly{
+            display:block !important;
+            min-height:38px !important;
+            padding:8px 12px !important;
+            border:1px solid #e5e7eb !important;
+            border-radius:12px !important;
+            background:#f8fafc !important;
+            color:#374151 !important;
+            line-height:1.45 !important;
+            margin:0 !important;
+        }
+
+        /* ===== Related buttons ===== */
+        body.app-customers.model-customer.change-form .related-widget-wrapper,
+        body.app-registrations.model-pendingregistration.change-form .related-widget-wrapper{
+            display:flex !important;
+            align-items:center !important;
+            gap:8px !important;
+            flex-wrap:wrap !important;
+        }
+
+        body.app-customers.model-customer.change-form .related-widget-wrapper > a,
+        body.app-customers.model-customer.change-form .related-widget-wrapper-link,
+        body.app-registrations.model-pendingregistration.change-form .related-widget-wrapper > a,
+        body.app-registrations.model-pendingregistration.change-form .related-widget-wrapper-link{
+            display:inline-flex !important;
+            align-items:center !important;
+            justify-content:center !important;
+            min-width:auto !important;
+            width:auto !important;
+            height:34px !important;
+            padding:0 12px !important;
+            border-radius:10px !important;
+            border:1px solid #e5e7eb !important;
+            background:#fff !important;
+            text-decoration:none !important;
+            box-shadow:none !important;
+            gap:6px !important;
+            font-size:13px !important;
+            font-weight:700 !important;
+            line-height:1 !important;
+        }
+
+        body.app-customers.model-customer.change-form .related-widget-wrapper-link:hover,
+        body.app-customers.model-customer.change-form .related-widget-wrapper > a:hover,
+        body.app-registrations.model-pendingregistration.change-form .related-widget-wrapper-link:hover,
+        body.app-registrations.model-pendingregistration.change-form .related-widget-wrapper > a:hover{
+            background:#f9fafb !important;
+            border-color:#d1d5db !important;
+        }
+
+        body.app-customers.model-customer.change-form .related-widget-wrapper-link.change-related,
+        body.app-registrations.model-pendingregistration.change-form .related-widget-wrapper-link.change-related{
+            color:#a16207 !important;
+            border-color:#fcd34d !important;
+            background:#fffbeb !important;
+        }
+        body.app-customers.model-customer.change-form .related-widget-wrapper-link.add-related,
+        body.app-registrations.model-pendingregistration.change-form .related-widget-wrapper-link.add-related{
+            color:#15803d !important;
+            border-color:#86efac !important;
+            background:#f0fdf4 !important;
+        }
+        body.app-customers.model-customer.change-form .related-widget-wrapper-link.delete-related,
+        body.app-registrations.model-pendingregistration.change-form .related-widget-wrapper-link.delete-related{
+            color:#dc2626 !important;
+            border-color:#fca5a5 !important;
+            background:#fef2f2 !important;
+        }
+        body.app-customers.model-customer.change-form .related-widget-wrapper-link.view-related,
+        body.app-registrations.model-pendingregistration.change-form .related-widget-wrapper-link.view-related{
+            color:#2563eb !important;
+            border-color:#93c5fd !important;
+            background:#eff6ff !important;
+        }
+
+        body.app-customers.model-customer.change-form .related-widget-wrapper-link.change-related::after,
+        body.app-registrations.model-pendingregistration.change-form .related-widget-wrapper-link.change-related::after{
+            content:"Tahrirlash";
+        }
+        body.app-customers.model-customer.change-form .related-widget-wrapper-link.add-related::after,
+        body.app-registrations.model-pendingregistration.change-form .related-widget-wrapper-link.add-related::after{
+            content:"Qo‘shish";
+        }
+        body.app-customers.model-customer.change-form .related-widget-wrapper-link.delete-related::after,
+        body.app-registrations.model-pendingregistration.change-form .related-widget-wrapper-link.delete-related::after{
+            content:"O‘chirish";
+        }
+        body.app-customers.model-customer.change-form .related-widget-wrapper-link.view-related::after,
+        body.app-registrations.model-pendingregistration.change-form .related-widget-wrapper-link.view-related::after{
+            content:"Ko‘rish";
+        }
+
+        body.app-customers.model-customer.change-form .related-widget-wrapper-link img,
+        body.app-registrations.model-pendingregistration.change-form .related-widget-wrapper-link img{
+            width:14px !important;
+            height:14px !important;
+            margin:0 !important;
+        }
+
+        /* ===== Top object tools ===== */
+        body.app-customers.model-customer.change-form .object-tools,
+        body.app-registrations.model-pendingregistration.change-form .object-tools{
+            margin-bottom:12px !important;
+            display:flex !important;
+            gap:8px !important;
+            flex-wrap:wrap !important;
+        }
+
+        body.app-customers.model-customer.change-form .object-tools a,
+        body.app-registrations.model-pendingregistration.change-form .object-tools a{
+            border-radius:12px !important;
+            border:1px solid #d1d5db !important;
+            background:#fff !important;
+            color:#374151 !important;
+            padding:8px 14px !important;
+            font-weight:700 !important;
+        }
+
+        /* ===== Bottom action row ===== */
+        body.app-customers.model-customer.change-form .submit-row,
+        body.app-registrations.model-pendingregistration.change-form .submit-row{
+            display:flex !important;
+            flex-wrap:wrap !important;
+            gap:10px !important;
+            justify-content:flex-end !important;
+            align-items:center !important;
+            padding:14px 16px !important;
+            margin-top:14px !important;
+        }
+
+        body.app-customers.model-customer.change-form .submit-row input,
+        body.app-customers.model-customer.change-form .submit-row a,
+        body.app-registrations.model-pendingregistration.change-form .submit-row input,
+        body.app-registrations.model-pendingregistration.change-form .submit-row a{
+            display:inline-flex !important;
+            align-items:center !important;
+            justify-content:center !important;
+            min-height:40px !important;
+            padding:0 14px !important;
+            border-radius:12px !important;
+            font-weight:700 !important;
+            border:1px solid #d1d5db !important;
+            background:#fff !important;
+            color:#374151 !important;
+            text-decoration:none !important;
+            box-shadow:none !important;
+        }
+
+        body.app-customers.model-customer.change-form .submit-row input.default,
+        body.app-registrations.model-pendingregistration.change-form .submit-row input.default{
+            background:#16a34a !important;
+            border-color:#16a34a !important;
+            color:#fff !important;
+        }
+
+        body.app-customers.model-customer.change-form .submit-row .deletelink,
+        body.app-registrations.model-pendingregistration.change-form .submit-row .deletelink{
+            background:#fef2f2 !important;
+            color:#b91c1c !important;
+            border:1px solid #fecaca !important;
+        }
+    </style>
+{% endblock %}

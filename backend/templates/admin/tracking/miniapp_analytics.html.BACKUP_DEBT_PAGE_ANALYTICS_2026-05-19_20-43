@@ -1,0 +1,307 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<style>
+  .ma-wrap { padding: 22px; }
+  .ma-head { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; margin-bottom:20px; }
+  .ma-title { margin:0; font-size:26px; font-weight:800; }
+  .ma-subtitle { color:#6b7280; margin-top:6px; }
+  .ma-filter { background:#fff; border:1px solid #e5e7eb; border-radius:14px; padding:14px; display:flex; gap:10px; align-items:end; flex-wrap:wrap; }
+  .ma-btn { padding:8px 12px; border-radius:8px; border:1px solid #d1d5db; background:#fff; color:#111827; text-decoration:none; }
+  .ma-btn-red { background:#dc2626; color:#fff !important; border-color:#dc2626; }
+  .ma-grid { display:grid; grid-template-columns:repeat(5,minmax(150px,1fr)); gap:14px; margin:18px 0; }
+  .ma-card { background:#fff; border:1px solid #e5e7eb; border-radius:16px; padding:16px; }
+  .ma-label { color:#6b7280; font-size:13px; }
+  .ma-value { font-size:26px; font-weight:800; margin-top:6px; color:#111827; }
+  .ma-funnel { background:#fff; border:1px solid #e5e7eb; border-radius:16px; padding:16px; margin:18px 0 26px; }
+  .ma-funnel-title { font-size:20px; font-weight:800; margin-bottom:14px; }
+  .ma-funnel-layout { display:grid; grid-template-columns: 1fr 280px; gap:14px; align-items:stretch; }
+  .ma-funnel-row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; align-items:center; }
+  .ma-step { border:1px solid #eef0f3; border-radius:14px; padding:12px; min-height:88px; }
+  .ma-step-top { display:flex; align-items:center; gap:10px; }
+  .ma-step-num { width:28px; height:28px; border-radius:50%; background:#dc2626; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; }
+  .ma-step-title { font-weight:800; font-size:16px; }
+  .ma-step-value { font-size:24px; font-weight:900; margin-top:8px; }
+  .ma-step-rate { color:#6b7280; font-size:13px; margin-top:4px; }
+  .ma-section { margin-top:28px; display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  .ma-section h2 { margin:0; font-size:22px; font-weight:800; }
+  .ma-table { width:100%; border-collapse:collapse; background:#fff; border:1px solid #e5e7eb; border-radius:14px; overflow:hidden; margin-top:12px; }
+  .ma-table th { background:#f9fafb; color:#374151; text-align:left; padding:12px; font-weight:800; border-bottom:1px solid #e5e7eb; }
+  .ma-table td { padding:11px 12px; border-bottom:1px solid #f3f4f6; vertical-align:middle; }
+  .ma-product { display:flex; align-items:center; gap:10px; }
+  .ma-product img { width:42px; height:42px; object-fit:contain; background:#f9fafb; border-radius:10px; border:1px solid #eee; }
+  .ma-muted { color:#6b7280; }
+  .ma-badge { display:inline-flex; padding:4px 8px; border-radius:999px; background:#f3f4f6; font-size:12px; font-weight:700; }
+  .ma-badge-green { background:#dcfce7; color:#166534; }
+  .ma-badge-red { background:#fee2e2; color:#991b1b; }
+  .ma-more { color:#dc2626; font-weight:700; text-decoration:none; }
+  .ma-chart-card { background:#fff; border:1px solid #e5e7eb; border-radius:16px; padding:16px; margin:18px 0 26px; }
+  .ma-chart-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .ma-chart-title { font-size:20px; font-weight:800; }
+  .ma-chart-legend { display:flex; gap:14px; flex-wrap:wrap; color:#6b7280; font-size:13px; }
+  .ma-dot { width:10px; height:10px; border-radius:50%; display:inline-block; margin-right:5px; }
+  .ma-dot-session { background:#2563eb; }
+  .ma-dot-view { background:#7c3aed; }
+  .ma-dot-cart { background:#16a34a; }
+  .ma-dot-order { background:#dc2626; }
+  .ma-side-stats { display:grid; gap:12px; }
+  .ma-side-card { border:1px solid #eef0f3; border-radius:14px; padding:14px; background:#fafafa; }
+  .ma-side-card strong { display:block; font-size:22px; color:#111827; margin-top:4px; }
+  @media (max-width: 1200px) {
+    .ma-grid { grid-template-columns:repeat(2,1fr); }
+    .ma-funnel-layout { grid-template-columns:1fr; }
+    .ma-funnel-row { grid-template-columns:1fr; }
+    .ma-head { flex-direction:column; }
+  }
+</style>
+
+<div class="ma-wrap">
+  <div class="ma-head">
+    <div>
+      <h1 class="ma-title">Mini App Analitika</h1>
+      <div class="ma-subtitle">Session → Savat → Buyurtma varonkasi</div>
+    </div>
+
+    <form method="get" class="ma-filter">
+      <a class="ma-btn" href="?quick=today">Bugun</a>
+      <a class="ma-btn" href="?quick=7d">7 kun</a>
+      <a class="ma-btn" href="?quick=30d">30 kun</a>
+      <div><label>Dan</label><br><input type="date" name="from" value="{{ date_from }}"></div>
+      <div><label>Gacha</label><br><input type="date" name="to" value="{{ date_to }}"></div>
+      <button type="submit" class="ma-btn ma-btn-red">Ko‘rsatish</button>
+    </form>
+  </div>
+
+  <div class="ma-grid">
+    <div class="ma-card"><div class="ma-label">Umumiy sessionlar</div><div class="ma-value">{{ total_sessions }}</div></div>
+    <div class="ma-card"><div class="ma-label">Unique mijozlar</div><div class="ma-value">{{ unique_customers }}</div></div>
+    <div class="ma-card"><div class="ma-label">Mahsulot ko‘rishlar</div><div class="ma-value">{{ product_views_total }}</div></div>
+    <div class="ma-card"><div class="ma-label">Savatga qo‘shishlar</div><div class="ma-value">{{ add_to_cart_total }}</div></div>
+    <div class="ma-card"><div class="ma-label">Buyurtmalar</div><div class="ma-value">{{ orders_total }}</div></div>
+  </div>
+
+  <div class="ma-funnel">
+    <div class="ma-funnel-title">Savdo varonkasi</div>
+    <div class="ma-funnel-layout">
+      <div class="ma-funnel-row">
+        <div class="ma-step">
+          <div class="ma-step-top"><div class="ma-step-num">1</div><div class="ma-step-title">Session</div></div>
+          <div class="ma-step-value">{{ total_sessions }}</div>
+          <div class="ma-step-rate">Mini App’ga kirganlar</div>
+        </div>
+        <div class="ma-step">
+          <div class="ma-step-top"><div class="ma-step-num">2</div><div class="ma-step-title">Savat</div></div>
+          <div class="ma-step-value">{{ add_to_cart_sessions }}</div>
+          <div class="ma-step-rate">Sessiondan savatga: <strong>{{ cart_rate }}%</strong></div>
+        </div>
+        <div class="ma-step">
+          <div class="ma-step-top"><div class="ma-step-num">3</div><div class="ma-step-title">Buyurtma</div></div>
+          <div class="ma-step-value">{{ ordered_sessions }}</div>
+          <div class="ma-step-rate">Sessiondan buyurtmaga: <strong>{{ order_rate }}%</strong></div>
+        </div>
+      </div>
+
+      <div class="ma-side-stats">
+        <div class="ma-side-card">
+          <div class="ma-label">O‘rtacha session vaqti</div>
+          <strong>{{ avg_duration_minutes }} daqiqa</strong>
+        </div>
+        <div class="ma-side-card">
+          <div class="ma-label">Kunlik o‘rtacha session</div>
+          <strong>{{ avg_sessions_per_day }}</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ma-chart-card">
+    <div class="ma-chart-head">
+      <div class="ma-chart-title">Kunlik dinamika</div>
+      <div class="ma-chart-legend">
+        <span><i class="ma-dot ma-dot-session"></i>Session</span>
+        <span><i class="ma-dot ma-dot-view"></i>Ko‘rish</span>
+        <span><i class="ma-dot ma-dot-cart"></i>Savat</span>
+        <span><i class="ma-dot ma-dot-order"></i>Buyurtma</span>
+      </div>
+    </div>
+    <canvas id="miniAppDailyChart" height="95"></canvas>
+  </div>
+
+  <div class="ma-section">
+    <h2>Eng aktiv mijozlar</h2>
+    <a class="ma-more" href="active-customers/?from={{ date_from }}&to={{ date_to }}">Hammasini ko‘rish →</a>
+  </div>
+  <table class="ma-table">
+    <thead>
+      <tr><th>Mijoz</th><th>SAP ID</th><th>Telegram ID</th><th>Session</th><th>Ko‘rish</th><th>Savat</th><th>Buyurtma</th><th>Vaqt</th></tr>
+    </thead>
+    <tbody>
+      {% for row in top_customers %}
+      <tr>
+        <td><strong>{{ row.customer__full_name }}</strong></td>
+        <td>{{ row.customer__sap_id }}</td>
+        <td>{{ row.telegram_id }}</td>
+        <td>{{ row.sessions_count }}</td>
+        <td>{{ row.product_views|default:0 }}</td>
+        <td>{{ row.add_to_cart|default:0 }}</td>
+        <td>{{ row.orders_count|default:0 }}</td>
+        <td>{{ row.total_duration_text|default:"0 daq" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8">Ma’lumot yo‘q</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="ma-section">
+    <h2>Bugungi / tanlangan davrdagi sessionlar</h2>
+    <a class="ma-more" href="sessions/?from={{ date_from }}&to={{ date_to }}">Hammasini ko‘rish →</a>
+  </div>
+  <table class="ma-table">
+    <thead>
+      <tr><th>Mijoz</th><th>Boshlangan</th><th>Oxirgi aktivlik</th><th>Davomiylik</th><th>Event</th><th>Ko‘rish</th><th>Savat</th><th>Buyurtma</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      {% for s in recent_sessions %}
+      <tr>
+        <td><strong>{{ s.customer.full_name|default:"-" }}</strong><br><span class="ma-muted">{{ s.telegram_id|default:"-" }}</span></td>
+        <td>{{ s.started_at }}</td>
+        <td>{{ s.last_seen_at }}</td>
+        <td>{{ s.duration_text|default:"0 daq" }}</td>
+        <td>{{ s.events_count }}</td>
+        <td>{{ s.product_views_count }}</td>
+        <td>{{ s.add_to_cart_count }}</td>
+        <td>{{ s.order_created_count }}</td>
+        <td>
+          {% if s.is_converted %}
+            <span class="ma-badge ma-badge-green">Buyurtma bergan</span>
+          {% elif s.add_to_cart_count %}
+            <span class="ma-badge">Savatda qolgan</span>
+          {% else %}
+            <span class="ma-badge ma-badge-red">Chiqib ketgan</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="9">Sessionlar yo‘q</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="ma-section">
+    <h2>Eng ko‘p savatga qo‘shilgan mahsulotlar</h2>
+    <a class="ma-more" href="cart-products/?from={{ date_from }}&to={{ date_to }}">Hammasini ko‘rish →</a>
+  </div>
+  <table class="ma-table">
+    <thead>
+      <tr><th>Mahsulot</th><th>SAP ID</th><th>Kategoriya</th><th>Savat</th><th>Unique mijoz</th><th>Unique session</th></tr>
+    </thead>
+    <tbody>
+      {% for p in top_products_cart %}
+      <tr>
+        <td><div class="ma-product">{% if p.image %}<img src="{{ p.image }}">{% endif %}<strong>{{ p.name }}</strong></div></td>
+        <td>{{ p.sap_id }}</td>
+        <td>{{ p.category }}</td>
+        <td><span class="ma-badge ma-badge-green">{{ p.events_count }}</span></td>
+        <td>{{ p.unique_customers }}</td>
+        <td>{{ p.unique_sessions }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6">Savatga qo‘shilgan mahsulotlar yo‘q</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="ma-section">
+    <h2>Eng ko‘p ko‘rilgan mahsulotlar</h2>
+    <a class="ma-more" href="viewed-products/?from={{ date_from }}&to={{ date_to }}">Hammasini ko‘rish →</a>
+  </div>
+  <table class="ma-table">
+    <thead>
+      <tr><th>Mahsulot</th><th>SAP ID</th><th>Kategoriya</th><th>Ko‘rishlar</th><th>Unique mijoz</th><th>Unique session</th></tr>
+    </thead>
+    <tbody>
+      {% for p in top_products_viewed %}
+      <tr>
+        <td><div class="ma-product">{% if p.image %}<img src="{{ p.image }}">{% endif %}<strong>{{ p.name }}</strong></div></td>
+        <td>{{ p.sap_id }}</td>
+        <td>{{ p.category }}</td>
+        <td><span class="ma-badge">{{ p.events_count }}</span></td>
+        <td>{{ p.unique_customers }}</td>
+        <td>{{ p.unique_sessions }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6">Ko‘rishlar yo‘q</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+(function () {
+  const raw = {{ chart_data_json|safe }};
+  const ctx = document.getElementById("miniAppDailyChart");
+  if (!ctx || !raw) return;
+
+  new Chart(ctx, {
+    type: "line",
+    data: {
+      labels: raw.labels,
+      datasets: [
+        {
+          label: "Session",
+          data: raw.sessions,
+          borderColor: "#2563eb",
+          backgroundColor: "rgba(37,99,235,.08)",
+          tension: 0.35,
+          borderWidth: 3,
+          pointRadius: 4
+        },
+        {
+          label: "Ko‘rish",
+          data: raw.views,
+          borderColor: "#7c3aed",
+          backgroundColor: "rgba(124,58,237,.08)",
+          tension: 0.35,
+          borderWidth: 3,
+          pointRadius: 4
+        },
+        {
+          label: "Savat",
+          data: raw.cart,
+          borderColor: "#16a34a",
+          backgroundColor: "rgba(22,163,74,.08)",
+          tension: 0.35,
+          borderWidth: 3,
+          pointRadius: 4
+        },
+        {
+          label: "Buyurtma",
+          data: raw.orders,
+          borderColor: "#dc2626",
+          backgroundColor: "rgba(220,38,38,.08)",
+          tension: 0.35,
+          borderWidth: 3,
+          pointRadius: 4
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: { mode: "index", intersect: false }
+      },
+      interaction: { mode: "nearest", axis: "x", intersect: false },
+      scales: {
+        y: { beginAtZero: true, ticks: { precision: 0 } },
+        x: { grid: { display: true } }
+      }
+    }
+  });
+})();
+</script>
+
+{% endblock %}

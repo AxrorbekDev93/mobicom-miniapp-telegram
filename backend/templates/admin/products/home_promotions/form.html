@@ -1,0 +1,86 @@
+{% extends 'admin/base_site.html' %}
+{% block content %}
+{% include 'admin/products/home_promotions/styles.html' %}
+<div class="hp-admin">
+  <a class="hp-back" href="{{ dashboard_url }}">← Aksiyalar ro‘yxatiga qaytish</a>
+  {% if not settings.enabled %}<p class="hp-help">Aksiyalarni mini appda ko‘rsatish hozir o‘chiq. Sozlamalarni tayyorlab saqlashingiz mumkin.</p>{% endif %}
+  <form method="post" id="hp-campaign-form" novalidate>
+    {% csrf_token %}{{ form.non_field_errors }}
+    <div class="hp-layout">
+      <div>
+        {% if first %}
+        <section class="hp-panel"><h2>Birinchi uchta xarid kartasi</h2><p>Yashil chegirma kartasi qaysi o‘rinda turishi va ko‘rinishini belgilang.</p>
+          <div class="hp-field"><label for="{{ form.sort_order.id_for_label }}">{{ form.sort_order.label }}</label>{{ form.sort_order }}{{ form.sort_order.errors }}<small>{{ form.sort_order.help_text }}</small></div>
+          <label class="hp-check">{{ form.is_active }}{{ form.is_active.label }}</label>{{ form.is_active.errors }}
+        </section>
+        {% else %}
+        <section class="hp-panel">
+          <div class="hp-step"><span>1</span><h3>Aksiyaga nom bering</h3></div>
+          <div class="hp-field"><label for="{{ form.title.id_for_label }}">{{ form.title.label }}</label>{{ form.title }}{{ form.title.errors }}</div>
+          <div class="hp-field"><label for="{{ form.description.id_for_label }}">{{ form.description.label }} <small style="display:inline;font-weight:400">(ixtiyoriy)</small></label>{{ form.description }}{{ form.description.errors }}<small>{{ form.description.help_text }}</small></div>
+        </section>
+        <section class="hp-panel">
+          <div class="hp-step"><span>2</span><h3>Qachon boshlanadi va tugaydi?</h3></div>
+          <p style="margin-bottom:16px">Sana va soatni tanlang. Barcha vaqtlar Toshkent vaqti bilan.</p>
+          <div class="hp-two">
+            <div class="hp-field"><label for="{{ form.starts_at.id_for_label }}">Boshlanish vaqti</label>{{ form.starts_at }}{{ form.starts_at.errors }}<small>{{ form.starts_at.help_text }}</small></div>
+            <div class="hp-field"><label for="{{ form.ends_at.id_for_label }}">Tugash vaqti</label>{{ form.ends_at }}{{ form.ends_at.errors }}<small>{{ form.ends_at.help_text }}</small></div>
+          </div>
+          <label class="hp-check">{{ form.show_countdown }}Taymerni ko‘rsatish</label>{{ form.show_countdown.errors }}
+        </section>
+        <section class="hp-panel">
+          <div class="hp-step"><span>3</span><h3>Qaysi o‘rinda chiqadi?</h3></div>
+          <div class="hp-field"><label for="{{ form.sort_order.id_for_label }}">{{ form.sort_order.label }}</label>{{ form.sort_order }}{{ form.sort_order.errors }}<small>{{ form.sort_order.help_text }}</small></div>
+          <label class="hp-check">{{ form.is_active }}{{ form.is_active.label }}</label>{{ form.is_active.errors }}
+          <p>Yoqilgan aksiya umumiy ko‘rsatish ham yoqilganda mini appda chiqadi. Belgilanmasa, sozlamalar qoralama sifatida saqlanadi.</p>
+        </section>
+        {% endif %}
+        <div class="hp-panel hp-actions"><a class="hp-button hp-secondary" href="{{ dashboard_url }}">Bekor qilish</a><button type="submit" class="hp-button">Saqlash</button></div>
+      </div>
+      <aside class="hp-panel hp-preview">
+        {% if first %}<h3>Yashil chegirma kartasi</h3><p>Chegirma shartlari mavjud «Birinchi uchta xarid» sozlamalari bo‘yicha ishlaydi.</p><p class="hp-help">Masalan, bu kartaga 2, 11.11 aksiyasiga 1 bersangiz, 11.11 kartasi birinchi ochiladi.</p>
+        {% else %}
+        <h3>Karta ko‘rinishi</h3><p>Nom va vaqtlarni kiritganingizda namuna yangilanadi.</p>
+        <div class="hp-preview-card"><span class="hp-info" aria-hidden="true">i</span><h3 id="hp-preview-title">Aksiya nomi</h3><div id="hp-preview-timer"><p id="hp-preview-phase">Boshlanishiga qoldi</p><div class="hp-clock" role="timer"><div><b data-clock-part>00</b><span>kun</span></div><div><b data-clock-part>00</b><span>soat</span></div><div><b data-clock-part>00</b><span>daqiqa</span></div><div><b data-clock-part>00</b><span>soniya</span></div></div></div><span class="hp-gift" aria-hidden="true">🎁</span></div>
+        <p id="hp-preview-note">Bu faqat oldindan ko‘rish namunasi.</p>
+        <p class="hp-help">Avval «Boshlanishiga qoldi», aksiya boshlangach «Tugashiga qoldi» ko‘rinadi. Almashish avtomatik.</p>
+        {% endif %}
+      </aside>
+    </div>
+  </form>
+</div>
+{% if not first %}<script>
+(() => {
+  const form = document.getElementById('hp-campaign-form');
+  const fields = form.elements;
+  const title = document.getElementById('hp-preview-title');
+  const timer = document.getElementById('hp-preview-timer');
+  const phase = document.getElementById('hp-preview-phase');
+  const note = document.getElementById('hp-preview-note');
+  const digits = document.querySelectorAll('[data-clock-part]');
+  const update = () => {
+    title.textContent = fields.title.value.trim() || 'Aksiya nomi';
+    timer.hidden = !fields.show_countdown.checked;
+    const start = Date.parse(fields.starts_at.value + '+05:00');
+    const end = Date.parse(fields.ends_at.value + '+05:00');
+    const now = Date.now();
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start >= end) {
+      phase.textContent = 'Boshlanishiga qoldi';
+      digits.forEach(element => { element.textContent = '00'; });
+      note.textContent = 'Taymerni ko‘rish uchun boshlanish va tugash vaqtlarini kiriting.';
+      return;
+    }
+    const upcoming = now < start;
+    phase.textContent = upcoming ? 'Boshlanishiga qoldi' : 'Tugashiga qoldi';
+    const seconds = Math.max(0, Math.ceil(((upcoming ? start : end) - now) / 1000));
+    const values = [Math.floor(seconds / 86400), Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60];
+    digits.forEach((element, index) => { element.textContent = String(values[index]).padStart(2, '0'); });
+    note.textContent = now >= end ? 'Aksiya tugagan. Mini appda karta yashiriladi.' : 'Bu faqat oldindan ko‘rish namunasi.';
+  };
+  form.addEventListener('input', update);
+  form.addEventListener('change', update);
+  update();
+  setInterval(update, 1000);
+})();
+</script>{% endif %}
+{% endblock %}

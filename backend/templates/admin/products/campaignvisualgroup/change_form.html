@@ -1,0 +1,5 @@
+{% extends "admin/change_form.html" %}
+{% block form_top %}
+{{ block.super }}
+{% if original %}<div style="padding:16px;margin-bottom:16px;border:1px solid #ddd;border-radius:8px"><a class="button" href="{% url 'admin:products_campaignvisualgroup_products' original.pk %}">Guruh yoki nom bo‘yicha mahsulotlarni tanlash →</a><p>Faqat shu aksiyadagi mahsulotlar. Guruhni to‘liq yoki mahsulotlarni alohida qo‘shish mumkin.</p></div>{% endif %}
+{% endblock %}

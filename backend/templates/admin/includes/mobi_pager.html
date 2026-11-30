@@ -1,0 +1,14 @@
+{# Pager rendered under the table; context var list_pager comes from core.admin_list.ListPagerMixin. #}
+{% if list_pager and list_pager.total %}
+<nav class="ol-pager" aria-label="Sahifalar">
+  <div class="ol-pager-info"><b>{{ list_pager.first }}–{{ list_pager.last }}</b> / <b>{{ list_pager.total }}</b> {{ list_pager.noun }}</div>
+  <div class="ol-pager-nav">
+    {% if list_pager.pages %}
+      {% if list_pager.prev %}<a class="ol-pg arrow" href="{{ list_pager.prev }}" aria-label="Oldingi sahifa"><span class="material-symbols-outlined">chevron_left</span></a>{% else %}<span class="ol-pg arrow off" aria-hidden="true"><span class="material-symbols-outlined">chevron_left</span></span>{% endif %}
+      {% for pg in list_pager.pages %}{% if pg.gap %}<span class="ol-pg gap">…</span>{% elif pg.on %}<span class="ol-pg num on" aria-current="page">{{ pg.num }}</span>{% else %}<a class="ol-pg num" href="{{ pg.url }}">{{ pg.num }}</a>{% endif %}{% endfor %}
+      {% if list_pager.next %}<a class="ol-pg arrow" href="{{ list_pager.next }}" aria-label="Keyingi sahifa"><span class="material-symbols-outlined">chevron_right</span></a>{% else %}<span class="ol-pg arrow off" aria-hidden="true"><span class="material-symbols-outlined">chevron_right</span></span>{% endif %}
+      {% if list_pager.show_all %}<a class="ol-pg all" href="{{ list_pager.show_all }}">Hammasini ko‘rsatish</a>{% endif %}
+    {% elif list_pager.paged %}<a class="ol-pg all" href="{{ list_pager.paged }}">Sahifalab ko‘rsatish</a>{% endif %}
+  </div>
+</nav>
+{% endif %}

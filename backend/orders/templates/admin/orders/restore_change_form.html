@@ -1,0 +1,5 @@
+{% extends restore_change_form_base|default:"admin/change_form.html" %}
+{% block object-tools-items %}
+{{ block.super }}
+{% if can_restore_order %}<li><a href="{{ restore_order_url }}" id="restore-order-button">Buyurtmani tiklash</a></li>{% endif %}
+{% endblock %}

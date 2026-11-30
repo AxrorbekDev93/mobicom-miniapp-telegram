@@ -1,0 +1,89 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<div style="max-width:1200px;margin:0 auto;padding:24px;">
+    <h1 style="font-size:28px;font-weight:800;margin-bottom:18px;">Mahsulot konfiguratsiyasini kiritish</h1>
+
+    <form method="get" style="background:white;border:1px solid #e5e7eb;border-radius:14px;padding:18px;margin-bottom:20px;">
+        <label style="font-weight:700;display:block;margin-bottom:8px;">Mahsulot qidirish</label>
+        <div style="display:grid;grid-template-columns:1fr 140px;gap:10px;">
+            <input name="q" value="{{ q }}" placeholder="Mahsulot nomi yoki SAP bo‘yicha qidiring..." style="padding:12px;border:1px solid #d0d5dd;border-radius:10px;">
+            <button style="background:#111827;color:white;border:none;border-radius:10px;font-weight:700;">Qidirish</button>
+        </div>
+    </form>
+
+    {% if q and search_results %}
+        <div style="background:white;border:1px solid #e5e7eb;border-radius:14px;padding:14px;margin-bottom:20px;">
+            <h2 style="font-size:18px;margin-bottom:12px;">Qidiruv natijalari</h2>
+            {% for p in search_results %}
+                <a href="?product={{ p.id }}" style="display:block;padding:12px;border-bottom:1px solid #f1f5f9;text-decoration:none;color:#111827;">
+                    {{ p.name }}
+                    {% if p.sap_id %}<span style="color:#64748b;">({{ p.sap_id }})</span>{% endif %}
+                </a>
+            {% endfor %}
+        </div>
+    {% elif q %}
+        <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:14px;padding:14px;margin-bottom:20px;">
+            Mahsulot topilmadi.
+        </div>
+    {% endif %}
+
+    {% if selected_product %}
+        <div style="background:white;border:1px solid #e5e7eb;border-radius:14px;padding:18px;margin-bottom:20px;">
+            <h2 style="font-size:22px;margin:0 0 8px;">{{ selected_product.name }}</h2>
+            <div style="color:#64748b;">
+                Kategoriya: <b>{{ category }}</b> · Guruh: <b>{{ group|default:"-" }}</b> · Ichki guruh: <b>{{ subgroup|default:"-" }}</b>
+            </div>
+
+            {% if not group or not subgroup %}
+                <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:12px;margin-top:14px;">
+                    Bu mahsulot hali group/subgroupga biriktirilmagan.
+                </div>
+            {% elif not template %}
+                <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:12px;margin-top:14px;">
+                    Config Template topilmadi: <b>{{ category }} / {{ group }} / {{ subgroup }}</b>
+                </div>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    {% if selected_product and rows %}
+        <form method="post" style="background:white;border:1px solid #e5e7eb;border-radius:14px;padding:20px;">
+            {% csrf_token %}
+            <input type="hidden" name="product_id" value="{{ selected_product.id }}">
+
+            <h2 style="font-size:20px;margin-bottom:16px;">Config qatorlari</h2>
+
+            <table style="width:100%;border-collapse:collapse;">
+                <thead>
+                    <tr>
+                        <th style="text-align:left;padding:12px;border-bottom:1px solid #e5e7eb;">Config nomi</th>
+                        <th style="text-align:left;padding:12px;border-bottom:1px solid #e5e7eb;">Qiymat</th>
+                        <th style="text-align:left;padding:12px;border-bottom:1px solid #e5e7eb;">Ball 0–10</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                    <tr>
+                        <td style="padding:12px;border-bottom:1px solid #f1f5f9;font-weight:600;">
+                            {{ row.field.name }}
+                            <input type="hidden" name="field_id" value="{{ row.field.id }}">
+                        </td>
+                        <td style="padding:12px;border-bottom:1px solid #f1f5f9;">
+                            <input name="value_{{ row.field.id }}" value="{{ row.value }}" placeholder="Masalan: Bluetooth 5.3" style="width:100%;padding:10px;border:1px solid #d0d5dd;border-radius:8px;">
+                        </td>
+                        <td style="padding:12px;border-bottom:1px solid #f1f5f9;">
+                            <input type="number" min="0" max="10" step="0.1" name="score_{{ row.field.id }}" value="{{ row.score }}" style="width:120px;padding:10px;border:1px solid #d0d5dd;border-radius:8px;">
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <button type="submit" style="margin-top:20px;background:#dc2626;color:white;border:none;border-radius:10px;padding:12px 18px;font-weight:800;">
+                Saqlash va score hisoblash
+            </button>
+        </form>
+    {% endif %}
+</div>
+{% endblock %}

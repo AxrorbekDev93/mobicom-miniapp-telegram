@@ -1,0 +1,226 @@
+
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<style>
+.da-wrap{padding:22px 0 44px;background:#f6f8fb}
+.da-head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}
+.da-title{font-size:28px;font-weight:900;color:#0f172a;margin:0}
+.da-sub{color:#64748b;margin-top:6px;font-size:14px}
+.da-filter{display:flex;gap:10px;align-items:end;background:#fff;border:1px solid #e5e7eb;border-radius:18px;padding:14px}
+.da-filter label{font-size:12px;font-weight:800;color:#64748b;display:block;margin-bottom:6px}
+.da-filter input,.da-filter select{height:40px;border:1px solid #e5e7eb;border-radius:12px;padding:0 12px}
+.da-btn{height:40px;border:0;border-radius:12px;background:#ef4444;color:#fff;font-weight:800;padding:0 16px}
+.da-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.da-card{border:1px solid #e5e7eb;border-radius:20px;padding:18px;background:#fff;box-shadow:0 10px 30px rgba(15,23,42,.05)}
+.da-label{font-size:13px;color:#64748b;font-weight:800;margin-bottom:8px}
+.da-value{font-size:28px;font-weight:950;color:#0f172a}
+.da-hint{font-size:12px;color:#94a3b8;margin-top:6px}
+.da-section{border:1px solid #e5e7eb;border-radius:20px;margin-top:18px;overflow:hidden;background:#fff;box-shadow:0 10px 30px rgba(15,23,42,.04)}
+.da-section h2{font-size:20px;margin:0;padding:18px 20px 6px 20px;color:#0f172a}.da-help{padding:0 20px 16px 20px;color:#64748b;font-size:13px;font-weight:600;border-bottom:1px solid #e5e7eb}
+.da-table{width:100%;border-collapse:collapse}
+.da-table th,.da-table td{padding:13px 14px;border-bottom:1px solid #eef2f7;text-align:left}
+.da-table th{font-size:12px;text-transform:uppercase;color:#64748b;font-weight:900}
+.da-table tr:hover{background:#f8fafc}
+.da-badge{display:inline-block;padding:6px 11px;border-radius:999px;font-weight:900;font-size:12px}
+.da-green{background:#dcfce7;color:#166534}
+.da-yellow{background:#fef3c7;color:#92400e}
+.da-red{background:#fee2e2;color:#991b1b}
+.da-blue{background:#dbeafe;color:#1d4ed8}
+.da-risk-high{font-weight:900;color:#dc2626}
+.da-risk-mid{font-weight:900;color:#d97706}
+.da-risk-low{font-weight:900;color:#16a34a}
+@media(max-width:1100px){.da-grid{grid-template-columns:repeat(2,1fr)}.da-head{flex-direction:column;align-items:stretch}.da-filter{flex-wrap:wrap}}
+
+.da-overdue-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:18px;
+  padding:18px 20px;
+  border-bottom:1px solid #e5e7eb;
+}
+.da-overdue-head h2{
+  padding:0!important;
+  border:0!important;
+}
+.da-help-clean{
+  margin-top:6px;
+  color:#64748b;
+  font-size:13px;
+  font-weight:700;
+}
+.da-overdue-minimal{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  color:#991b1b;
+  font-size:16px;
+  font-weight:800;
+}
+.da-overdue-minimal b{
+  font-size:20px;
+}
+
+
+.da-back{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  margin-bottom:18px;
+  padding:10px 14px;
+  border-radius:12px;
+  background:#0f172a;
+  color:#fff!important;
+  text-decoration:none;
+  font-weight:800;
+  font-size:14px;
+}
+.da-back:hover{opacity:.9}
+
+</style>
+
+<div class="da-wrap">
+  <a class="da-back" href="/admin/">← Admin panelga qaytish</a>
+  <div class="da-head">
+    <div>
+      <h1 class="da-title">Qarzdorlik analitikasi</h1>
+      <div class="da-sub">Do‘konlar, mijozlar, kechikkan qarzlar va risk nazorati</div>
+    </div>
+
+    <form class="da-filter" method="get">
+      <div>
+        <label>Do‘kon</label>
+        <select name="store">
+          <option value="">Hammasi</option>
+          {% for s in data.stores %}
+            <option value="{{ s.id }}" {% if data.current_store == s.id|stringformat:"s" %}selected{% endif %}>{{ s.store_code }} - {{ s.store_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label>Boshlanish</label>
+        <input type="date" name="from" value="{{ data.date_from }}">
+      </div>
+      <div>
+        <label>Tugash</label>
+        <input type="date" name="to" value="{{ data.date_to }}">
+      </div>
+      <button class="da-btn" type="submit">Filtrlash</button>
+    </form>
+  </div>
+
+  <div class="da-grid">
+    <div class="da-card"><div class="da-label">Jami faol qarz</div><div class="da-value">{{ data.total_debt }} USD</div><div class="da-hint">Bekor qilingan va rad etilganlardan tashqari</div></div>
+    <div class="da-card"><div class="da-label">Qarzdor mijozlar</div><div class="da-value">{{ data.customer_count }}</div><div class="da-hint">Unique mijozlar</div></div>
+    <div class="da-card"><div class="da-label">Mijoz tasdig‘ida</div><div class="da-value">{{ data.pending_count }} / {{ data.pending_sum }} USD</div><div class="da-hint">Hali tasdiqlanmagan qarzlar</div></div>
+    <div class="da-card"><div class="da-label">30+ kun o‘tgan</div><div class="da-value">{{ data.over_30_count }} / {{ data.over_30_sum }} USD</div><div class="da-hint">Risk yuqori segment</div></div>
+  </div>
+
+  <div class="da-section">
+    <h2>Do‘konlar bo‘yicha qarzdorlik</h2>
+    <table class="da-table">
+      <thead><tr><th>Do‘kon</th><th>Jami qarz</th><th>Muddati o‘tgan</th><th>Mijozlar</th><th>Pending</th><th>Tasdiqlangan</th><th>30+ kun</th><th>Risk</th></tr></thead>
+      <tbody>
+      {% for r in data.by_store %}
+        <tr>
+          <td>{{ r.store__store_code }} - {{ r.store__store_name }}</td>
+          <td>{{ r.total }} USD</td>
+          <td><span class="da-badge da-red">{{ r.overdue }} ta / {{ r.overdue_sum|default:0 }} USD</span></td>
+          <td>{{ r.customers }}</td>
+          <td>{{ r.pending }}</td>
+          <td>{{ r.confirmed }}</td>
+          <td><span class="da-badge da-red">{{ r.over_30 }}</span></td>
+          <td>
+            {% if r.over_30 >= 15 %}
+              <span class="da-risk-high">Yuqori</span>
+            {% elif r.over_30 >= 5 %}
+              <span class="da-risk-mid">O‘rta</span>
+            {% else %}
+              <span class="da-risk-low">Past</span>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}<tr><td colspan="7">Ma’lumot yo‘q</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+<table class="da-table">
+      
+    </table>
+  </div>
+
+  <div class="da-section">
+    <h2>To‘lov muddati yaqin / o‘tgan</h2><div class="da-help">Kim qachon pul berishi kerakligi ko‘rsatiladi. Muddati o‘tgan qarzlar birinchi navbatda ishlanadi.</div>
+    <table class="da-table">
+      <thead><tr><th>Holat</th><th>Soni</th><th>Summa</th></tr></thead>
+      <tbody>
+        <tr><td><span class="da-badge da-yellow">1 kunda to‘lanishi kerak</span></td>
+          <td>{{ data.due_1.count }}</td>
+          <td>{{ data.due_1.total }} USD</td>
+        </tr>
+
+        <tr>
+          <td><span class="da-badge da-yellow">5 kunda to‘lanishi kerak</span></td><td>{{ data.due_5.count }}</td><td>{{ data.due_5.total }} USD</td></tr>
+        <tr><td><span class="da-badge da-blue">10 kunda to‘lanishi kerak</span></td>
+          <td>{{ data.due_10.count }}</td>
+          <td>{{ data.due_10.total }} USD</td>
+        </tr>
+
+        <tr>
+          <td><span class="da-badge da-blue">20 kunda to‘lanishi kerak</span></td><td>{{ data.due_20.count }}</td><td>{{ data.due_20.total }} USD</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="da-section">
+    <h2>Eng katta qarzdor mijozlar</h2>
+    <table class="da-table">
+      <thead><tr><th>Mijoz</th><th>Telefon</th><th>SAP ID</th><th>Do‘kon</th><th>Jami qarz</th></tr></thead>
+      <tbody>
+      {% for r in data.top_customers %}
+        <tr>
+          <td>{{ r.customer__full_name }}</td>
+          <td>{{ r.customer__phone }}</td>
+          <td>{{ r.customer__sap_id }}</td>
+          <td>{{ r.store__store_code }} - {{ r.store__store_name }}</td>
+          <td><b>{{ r.total }} USD</b></td>
+        </tr>
+      {% empty %}<tr><td colspan="5">Ma’lumot yo‘q</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  
+<div class="da-section">
+<div class="da-overdue-head">
+  <div>
+    <h2 style="display:flex;justify-content:space-between;align-items:center;">
+    <span>Muddati o‘tgan qarzlar tahlili</span>
+    <span style="font-weight:800;color:#dc2626;font-size:16px;">
+        {{ data.overdue_count }} ta / {{ data.overdue_sum }} USD
+    </span>
+</h2>
+    <div class="da-help-clean">To‘lov muddati o‘tib ketgan qarzlar kechikish davri bo‘yicha ajratilgan.</div>
+  </div>
+  
+</div>
+</div>
+<table class="da-table">
+<thead><tr><th>Segment</th><th>Soni</th><th>Summa</th></tr></thead>
+<tbody>
+<tr><td>1 kun o‘tgan</td><td>{{ data.overdue_1.count }}</td><td>{{ data.overdue_1.total }} USD</td></tr>
+<tr><td>10 kun o‘tgan</td><td>{{ data.overdue_10.count }}</td><td>{{ data.overdue_10.total }} USD</td></tr>
+<tr><td>1 oy o‘tgan</td><td>{{ data.overdue_1m.count }}</td><td>{{ data.overdue_1m.total }} USD</td></tr>
+<tr><td>2 oy o‘tgan</td><td>{{ data.overdue_2m.count }}</td><td>{{ data.overdue_2m.total }} USD</td></tr>
+<tr><td>3 oy o‘tgan</td><td>{{ data.overdue_3m.count }}</td><td>{{ data.overdue_3m.total }} USD</td></tr>
+<tr><td>4 oy o‘tgan</td><td>{{ data.overdue_4m.count }}</td><td>{{ data.overdue_4m.total }} USD</td></tr>
+<tr><td>6 oy o‘tgan</td><td>{{ data.overdue_6m.count }}</td><td>{{ data.overdue_6m.total }} USD</td></tr>
+<tr><td>1 yil o‘tgan</td><td>{{ data.overdue_1y.count }}</td><td>{{ data.overdue_1y.total }} USD</td></tr>
+<tr><td>2 yil o‘tgan</td><td>{{ data.overdue_2y.count }}</td><td>{{ data.overdue_2y.total }} USD</td></tr>
+<tr><td>3+ yil o‘tgan</td><td>{{ data.overdue_3y.count }}</td><td>{{ data.overdue_3y.total }} USD</td></tr>
+</tbody>
+</table>
+</div>
+
+</div>
+</div>
+{% endblock %}

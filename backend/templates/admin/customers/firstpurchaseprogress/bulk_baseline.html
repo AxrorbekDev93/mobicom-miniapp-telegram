@@ -1,0 +1,13 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<p><strong>{{ objects|length }} ta mijoz</strong> uchun boshlang‘ich progress o‘rnatiladi. Haqiqiy order va usage tarixi o‘zgarmaydi.</p>
+<ul>{% for obj in objects %}<li>{{ obj.customer.full_name }} · {{ obj.customer.sap_id }} — hozirgi baseline: {{ obj.initial_used_count }}, ishlatilgan: {{ obj.used_count }}, band: {{ obj.reserved_count }}</li>{% endfor %}</ul>
+<form method="post">{% csrf_token %}
+{{ form.as_p }}
+{% for obj in objects %}<input type="hidden" name="{{ action_checkbox_name }}" value="{{ obj.pk }}">{% endfor %}
+<input type="hidden" name="action" value="set_initial_progress">
+<input type="hidden" name="_confirm" value="1">
+<button type="submit" class="bg-primary-600 text-white px-4 py-2 rounded-default">Tasdiqlash</button>
+<a href="{% url 'admin:customers_firstpurchaseprogress_changelist' %}">Bekor qilish</a>
+</form>
+{% endblock %}

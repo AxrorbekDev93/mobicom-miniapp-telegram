@@ -1,0 +1,27 @@
+{% extends 'admin/base.html' %}
+
+{% load i18n %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block branding %}
+    {% include "unfold/helpers/site_branding.html" %}
+{% endblock %}
+
+{% block content %}
+    <div style="margin-bottom:20px;padding:18px;border:1px solid #fecaca;border-radius:8px;background:#fffafa;">
+      <a href="/catalog/" style="font-weight:bold;color:#c81e2a;">Web katalog</a>
+      <p>Mahsulotlar, ruxsat berilgan viloyat bo‘yicha narx va qoldiq ko‘rinishi.</p>
+    </div>
+    {% if user.is_superuser %}<div style="margin-bottom:20px;padding:18px;border:1px solid #cbd5e1;border-radius:8px;">
+      <a href="{% url 'purchase_history_dashboard' %}" style="font-weight:bold;">Smartup xarid tarixi</a>
+      <p>Yuklangan sana oralig‘i, import holati, qo‘lda yuklash va 10 kunlik avtomatik connector.</p>
+    </div>{% endif %}
+    <div class="flex flex-col lg:flex-row lg:gap-8">
+        <div class="grow">
+            {% include "unfold/helpers/app_list_default.html" %}
+        </div>
+
+        {% include "unfold/helpers/history.html" %}
+    </div>
+{% endblock %}

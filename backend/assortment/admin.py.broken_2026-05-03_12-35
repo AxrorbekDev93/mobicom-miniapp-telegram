@@ -1,0 +1,144 @@
+from django.contrib import admin
+
+from .models import (
+    AssortmentGlobalSettings,
+    CategoryAssortmentSettings,
+    PriceSegment,
+    ProductAssortmentProfile,
+    SalesMarginImport,
+)
+
+from .services.scoring import recalculate_profile
+
+
+class PriceSegmentInline(admin.TabularInline):
+    model = PriceSegment
+    extra = 1
+
+
+@admin.register(AssortmentGlobalSettings)
+class AssortmentGlobalSettingsAdmin(admin.ModelAdmin):
+    list_display = (
+        "product_group",
+        "name",
+        "new_days",
+        "risk_no_sales_days",
+        "kill_no_sales_days",
+        "kill_score_below",
+        "is_active",
+        "updated_at",
+    )
+
+
+@admin.register(CategoryAssortmentSettings)
+class CategoryAssortmentSettingsAdmin(admin.ModelAdmin):
+    list_display = (
+        "product_group",
+        "category_name",
+        "ideal_total_sku_count",
+        "is_active",
+        "updated_at",
+    )
+    search_fields = ("category_name",)
+    inlines = [PriceSegmentInline]
+
+
+@admin.action(description="Tanlangan SKUlarni qayta hisoblash")
+def recalculate_selected_profiles(modeladmin, request, queryset):
+    updated = 0
+    for profile in queryset.select_related("product"):
+        recalculate_profile(profile)
+        updated += 1
+
+    modeladmin.message_user(
+        request,
+        f"{updated} ta SKU score/status qayta hisoblandi."
+    )
+
+
+@admin.register(ProductAssortmentProfile)
+class ProductAssortmentProfileAdmin(admin.ModelAdmin):
+    list_display = (
+        "product_group",
+        "product",
+        "final_score",
+        "status",
+        "custom_status",
+        "monthly_units_sold",
+        "margin_percent",
+        "last_sale_date",
+        "updated_at",
+    )
+    list_filter = ("status", "manually_locked_status")
+    search_fields = (
+        "product__name",
+        "product__sap_id",
+        "custom_status",
+    )
+    readonly_fields = (
+        "config_score",
+        "sales_score",
+        "margin_score",
+        "stock_score",
+        "final_score",
+        "ai_recommendation",
+        "created_at",
+        "updated_at",
+    )
+
+    actions = [recalculate_selected_profiles]
+
+    fieldsets = (
+        ("Mahsulot", {
+            "fields": (
+                "product",
+                "product_group",
+                "status",
+                "custom_status",
+                "manually_locked_status",
+            )
+        }),
+        ("Qo'lda kiritiladigan ma'lumotlar", {
+            "fields": (
+                "config_data",
+                "monthly_units_sold",
+                "monthly_sales_amount",
+                "margin_percent",
+                "last_arrival_date",
+                "last_sale_date",
+            )
+        }),
+        ("Hisoblangan scorelar", {
+            "fields": (
+                "config_score",
+                "sales_score",
+                "margin_score",
+                "stock_score",
+                "final_score",
+            )
+        }),
+        ("AI tavsiya", {
+            "fields": (
+                "ai_recommendation",
+            )
+        }),
+        ("Tizim", {
+            "fields": (
+                "created_at",
+                "updated_at",
+            )
+        }),
+    )
+
+
+@admin.register(SalesMarginImport)
+class SalesMarginImportAdmin(admin.ModelAdmin):
+    list_display = (
+        "product_group",
+        "id",
+        "status",
+        "total_rows",
+        "imported_rows",
+        "created_at",
+    )
+    readonly_fields = ("created_at",)

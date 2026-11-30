@@ -1,0 +1,31 @@
+{% extends "admin/base_site.html" %}
+{% load mobicom_currency %}
+
+{% block content %}
+{% include "admin/loyalty/adjustment_styles.html" %}
+<div class="loyalty-ui">
+  <div class="ly-topline"><a href="{% url 'admin:loyalty_loyaltyaccount_changelist' %}">← Loyalty hisoblari</a><span>/</span><span>Hisob tafsilotlari</span></div>
+  <div class="ly-titlebar"><div><h1 class="ly-title">Balans va operatsiyalar</h1><p class="ly-subtitle">Mijoz balansi va qo‘lda kiritilgan o‘zgarishlar tarixi.</p></div>{% if can_adjust %}<a class="ly-btn ly-btn-primary" href="{% url 'admin:loyalty_account_adjust' account.pk %}"><span class="ly-icon" aria-hidden="true">＋</span>Balans qo‘shish / yechish</a>{% endif %}</div>
+  <div class="ly-card ly-profile-bar"><div class="ly-customer"><span class="ly-avatar" aria-hidden="true">{{ account.customer.full_name|default:'M'|first|upper }}</span><div><h2 class="ly-name">{{ account.customer.full_name|default:'Mijoz' }}</h2><p class="ly-meta">{{ account.customer.store_name }} · Mijoz kodi: {{ account.customer.sap_id }}</p><div style="margin-top:8px"><span class="ly-badge {% if account.status == 'active' %}ly-badge-active{% endif %}"><span class="ly-dot"></span>{{ account.get_status_display }}</span><a class="ly-small-link" style="margin-left:12px" href="{% url 'admin:loyalty_loyaltyaccount_change' account.pk %}">Hisobga qaytish ↗</a></div></div></div><div class="ly-profile-balance"><div class="ly-balance-label">Joriy balans</div><div class="ly-balance">{{ account.balance|floatformat:"2g" }} <small>{% money_unit %}</small></div></div></div>
+  <section class="ly-card">
+    <div class="ly-history-head"><div class="ly-history-heading"><h2>Operatsiyalar tarixi</h2>{% if can_view_audit %}<span class="ly-counter">{{ page.paginator.count }}</span>{% endif %}</div><span>Eng yangi operatsiyalar yuqorida</span></div>
+    {% if can_view_audit %}
+      {% if page.paginator.count %}
+      <div class="ly-table-wrap"><table class="ly-table"><thead><tr><th>OPERATSIYA</th><th>SABAB VA IZOH</th><th>SUMMA / BALANS</th><th>BUYURTMA</th><th>DALILLAR</th><th>HOLAT</th></tr></thead><tbody>
+        {% for change in page %}<tr>
+          <td data-label="Operatsiya"><div><div class="ly-row-title">#{{ change.pk }} <span class="ly-badge {% if change.reverses_id %}ly-tag-reversal{% elif change.ledger.amount > 0 %}ly-badge-active{% endif %}">{% if change.reverses_id %}Bekor qilish{% elif change.ledger.amount > 0 %}Qo‘shildi{% else %}Yechildi{% endif %}</span></div><div class="ly-row-meta">{{ change.created_at|date:"d.m.Y · H:i" }}<br>{{ change.operator_name }}</div></div></td>
+          <td data-label="Sabab / izoh"><div><div class="ly-row-title">{{ change.get_reason_display }}</div><p class="ly-note">{{ change.note|truncatechars:90 }}</p><details class="ly-details"><summary>Batafsil ma’lumot</summary><p class="ly-note">{{ change.note }}</p><code>Operator ID: {{ change.operator_id }}<br>Vaqt: {{ change.created_at|date:"Y-m-d H:i:s T" }}<br>Kalit: {{ change.idempotency_key }}</code></details></div></td>
+          <td data-label="Summa"><div><div class="{% if change.ledger.amount > 0 %}ly-positive{% else %}ly-negative{% endif %}">{% if change.ledger.amount > 0 %}+{% endif %}{{ change.ledger|wallet_amount }}</div><div class="ly-row-meta" style="margin-top:6px">{{ change.ledger.balance_before|base_money:change.ledger.currency }} → {{ change.ledger.balance_after|base_money:change.ledger.currency }}<br>{% money_unit %}</div></div></td>
+          <td data-label="Buyurtma"><div>{% if change.ledger.order_id %}<span class="ly-row-title">{{ change.ledger.order.order_number }}</span>{% else %}<span class="ly-neutral">Bog‘lanmagan</span>{% endif %}</div></td>
+          <td data-label="Dalillar"><div>{% for file in change.evidence.all %}<div style="margin-bottom:8px"><a class="ly-evidence" href="{% url 'admin:loyalty_adjustment_evidence' account.pk file.pk %}"><span class="ly-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7l-4-4Zm0 0v5h5M9 13h6M9 17h4"/></svg></span>{{ file.filename }}</a><details class="ly-details"><summary>{{ file.size|filesizeformat }} · Tekshiruv kodi</summary><code>SHA-256: {{ file.sha256 }}</code></details></div>{% empty %}<span class="ly-neutral">Dalil yo‘q</span>{% endfor %}</div></td>
+          <td data-label="Holat"><div>{% if change.reverses_id %}<span class="ly-badge ly-tag-reversal">#{{ change.reverses_id }} qaytarildi</span>{% elif change.reversed_by %}<span class="ly-badge">Bekor qilingan</span><div class="ly-row-meta" style="margin-top:5px">Operatsiya #{{ change.reversed_by.pk }}</div>{% else %}<span class="ly-badge ly-badge-active">Bajarilgan</span>{% if can_reverse %}<div style="margin-top:9px"><a class="ly-small-link" href="{% url 'admin:loyalty_account_reverse' account.pk change.pk %}">Bekor qilish ↗</a></div>{% endif %}{% endif %}</div></td>
+        </tr>{% endfor %}
+      </tbody></table></div>
+      <div class="ly-pagination"><span>Jami {{ page.paginator.count }} ta operatsiya</span><div class="ly-pagination-links">{% if page.has_previous %}<a class="ly-btn" href="?page={{ page.previous_page_number }}">← Oldingi</a>{% endif %}<span>{{ page.number }} / {{ page.paginator.num_pages }} sahifa</span>{% if page.has_next %}<a class="ly-btn" href="?page={{ page.next_page_number }}">Keyingi →</a>{% endif %}</div></div>
+      {% else %}
+      <div class="ly-empty"><div class="ly-empty-icon"><span class="ly-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3ZM9 7h6M9 11h6M9 15h3"/></svg></span></div><h3>Hozircha operatsiyalar yo‘q</h3><p>Qo‘lda kiritilgan balans o‘zgarishlari va ularning tafsilotlari shu yerda ko‘rinadi.</p>{% if can_adjust %}<a class="ly-btn" href="{% url 'admin:loyalty_account_adjust' account.pk %}">＋ Birinchi operatsiyani kiritish</a>{% endif %}</div>
+      {% endif %}
+    {% else %}<div class="ly-empty"><div class="ly-empty-icon"><span class="ly-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span></div><h3>Auditga kirish cheklangan</h3><p>Operatsiyalar tarixini ko‘rish uchun administrator sizga tegishli ruxsatni berishi kerak.</p></div>{% endif %}
+  </section>
+</div>
+{% endblock %}

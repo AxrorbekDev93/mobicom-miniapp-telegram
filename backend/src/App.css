@@ -1,0 +1,168 @@
+#root {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 2rem;
+  text-align: center;
+}
+
+.logo {
+  height: 6em;
+  padding: 1.5em;
+  will-change: filter;
+  transition: filter 300ms;
+}
+.logo:hover {
+  filter: drop-shadow(0 0 2em #646cffaa);
+}
+.logo.react:hover {
+  filter: drop-shadow(0 0 2em #61dafbaa);
+}
+
+@keyframes logo-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  a:nth-of-type(2) .logo {
+    animation: logo-spin infinite 20s linear;
+  }
+}
+
+.card {
+  padding: 2em;
+}
+
+.read-the-docs {
+  color: #888;
+}
+
+/* ===== Product Detail ===== */
+.pdPage{
+  position:fixed;
+  inset:0;
+  background: rgba(0,0,0,.35);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  z-index:9999;
+}
+
+.pdCard{
+  width:390px;
+  max-width:92vw;
+  background:#F6F6F6;
+  border-radius:28px;
+  padding:14px;
+  position:relative;
+}
+
+.pdTopBtns{
+  position:absolute;
+  top:14px;
+  right:14px;
+  display:flex;
+  gap:10px;
+  z-index:2;
+}
+
+.pdIconBtn{
+  width:44px;
+  height:44px;
+  border-radius:22px;
+  border:0;
+  background:#FFFFFF;
+  font-size:22px;
+  font-weight:700;
+  box-shadow: 0 12px 26px rgba(0,0,0,.12);
+}
+
+.pdImgWrap{
+  background:#FFFFFF;
+  border-radius:22px;
+  padding:18px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:320px;
+}
+
+.pdImg{
+  max-width:100%;
+  max-height:340px;
+  object-fit:contain;
+}
+
+.pdBody{ padding:14px 6px 8px; }
+
+.pdTitle{
+  font-size:32px;
+  line-height:1.05;
+  font-weight:900;
+  letter-spacing:-0.02em;
+}
+
+.pdDesc{
+  margin-top:10px;
+  font-size:16px;
+  line-height:1.35;
+  color: rgba(0,0,0,.72);
+}
+
+.pdSeg{
+  margin-top:14px;
+  display:flex;
+  gap:10px;
+}
+
+.pdSegBtn{
+  height:40px;
+  padding:0 16px;
+  border-radius:20px;
+  border:1px solid rgba(0,0,0,.14);
+  background:#FFFFFF;
+  font-size:14px;
+  font-weight:800;
+}
+
+.pdSegBtn.active{
+  border-color: rgba(0,0,0,.35);
+  box-shadow: 0 10px 20px rgba(0,0,0,.08);
+}
+
+.pdBottomWrap{
+  margin-top:16px;
+  padding:0 4px 4px;
+}
+
+.pdBottom{
+  height:56px;
+  background:#FFDD65;
+  border-radius:28px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 18px;
+  box-shadow: 0 10px 22px rgba(0,0,0,.08);
+}
+
+.pdPrice{
+  font-size:26px;
+  font-weight:900;
+  letter-spacing:-0.02em;
+}
+
+.pdAddBtn{
+  height:44px;
+  padding:0 18px;
+  border-radius:22px;
+  border:0;
+  background:#111;
+  color:#fff;
+  font-size:14px;
+  font-weight:900;
+}

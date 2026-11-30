@@ -1,0 +1,35 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<style>
+.top-import{max-width:1080px;color:#172033;font-size:15px;line-height:1.6}.top-import *{box-sizing:border-box}.top-import h2{font-size:25px;font-weight:700;margin:0 0 6px}.top-import h3{font-size:18px;font-weight:700;margin:0}.ti-muted{color:#64748b}.ti-panel{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:26px;margin-top:22px}.ti-heading{display:flex;align-items:center;gap:12px;margin-bottom:20px}.ti-number{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:#fef2f2;color:#e52329;font-weight:700;flex-shrink:0}.ti-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.ti-card{border:1px solid #e2e8f0;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:10px}.ti-card p{margin:0;min-height:48px;color:#64748b}.top-import a.ti-download{display:block;text-align:center;padding:11px 14px;border:1px solid #f6bfc1;border-radius:9px;color:#c91c23;background:#fff7f7;font-weight:600;text-decoration:none;margin-top:auto}.top-import a.ti-download:hover{background:#fee2e2}.ti-tip{padding:14px 18px;border-radius:10px;background:#f0f6ff;color:#244575;margin-bottom:18px}.ti-example{border-collapse:collapse;width:100%;max-width:520px;margin:14px 0}.ti-example th,.ti-example td{padding:10px 15px;text-align:left;border:1px solid #e2e8f0}.ti-example th{background:#f8fafc;font-weight:600}.ti-fields{display:grid;grid-template-columns:1fr 1fr;gap:24px}.ti-field label{display:block;font-weight:600;margin-bottom:8px}.top-import select,.top-import input[type=file]{display:block;width:100%;min-height:48px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;padding:11px;color:#172033;font-size:15px}.top-import input[type=file]::file-selector-button{background:#f1f5f9;border:0;border-radius:6px;padding:6px 10px;margin-right:10px;color:#172033}.ti-field small{display:block;color:#64748b;margin-top:7px}.ti-actions{display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin-top:24px;padding-top:22px;border-top:1px solid #e2e8f0}.top-import button.ti-submit{background:#e52329;color:white;border:0;border-radius:10px;padding:13px 27px;font-size:15px;font-weight:700;cursor:pointer}.top-import button.ti-submit:hover{background:#c91c23}.top-import a.ti-back{color:#475569;text-decoration:underline}.top-import .errorlist{color:#b91c1c;background:#fef2f2;border-radius:8px;padding:10px 14px;margin:10px 0;list-style:none}.top-import :focus-visible{outline:3px solid #93c5fd;outline-offset:3px}.dark .top-import{color:#e2e8f0}.dark .ti-panel,.dark .ti-card{background:#111827;border-color:#374151}.dark .ti-example th{background:#1f2937}.dark .ti-muted,.dark .ti-card p,.dark .ti-field small{color:#cbd5e1}@media(max-width:760px){.ti-grid,.ti-fields{grid-template-columns:1fr}.ti-panel{padding:18px}.ti-card p{min-height:0}.top-import h2{font-size:22px}}
+</style>
+<div class="top-import">
+<h2>Cashback siyosatini fayl orqali yuklash</h2>
+<p class="ti-muted">Shablonni to‘ldiring, faylni tekshiring va natija to‘g‘ri bo‘lsa importni tasdiqlang.</p>
+<section class="ti-panel"><div class="ti-heading"><span class="ti-number">1</span><h3>Shablonni yuklab oling</h3></div>
+<p>Excelda ochiladigan Excel shablon. Ustun nomlari tayyor — mahsulotlaringiz uchun yangi qatorlarni to‘ldiring.</p>
+<a class="ti-download" style="max-width:300px;margin-top:16px" href="{% url 'admin:loyalty_policy_template' %}">↓ Excel shablonni yuklab olish</a>
+</section>
+<section class="ti-panel"><div class="ti-heading"><span class="ti-number">2</span><h3>Ustunlarni to‘ldiring</h3></div>
+<div style="overflow-x:auto"><table class="ti-example" style="max-width:none"><thead><tr><th>Ustun</th><th>Nima yoziladi?</th><th>Misol</th></tr></thead><tbody>
+<tr><td><strong>sap_id</strong></td><td>Mahsulotning bazadagi SAP kodi</td><td>NB0684</td></tr>
+<tr><td><strong>scope</strong></td><td>Barcha filiallar uchun <b>nationwide</b>, bitta filial uchun <b>store</b></td><td>nationwide</td></tr>
+<tr><td><strong>store_code</strong></td><td>Faqat <b>store</b> tanlanganda filial kodi. Respublika uchun bo‘sh qoldiring.</td><td>44</td></tr>
+<tr><td><strong>cashback_percent</strong></td><td>0–100 orasida cashback foizi. Foiz belgisini yozmang.</td><td>3 yoki 2.50</td></tr>
+<tr><td><strong>active</strong></td><td><b>true</b> — aktiv, <b>false</b> — o‘chirilgan</td><td>true</td></tr>
+</tbody></table></div>
+<div class="ti-tip"><strong>Saqlash formati: Excel (.xlsx).</strong> Shablonni to‘ldiring va .xlsx formatida saqlab yuklang. Ustun nomlarini o‘zgartirmang.</div>
+<p class="ti-muted">Namunadagi SAP va filial kodlarini o‘zingiznikiga almashtiring. Bir mahsulot uchun bir xil hudud/filial siyosatini takrorlamang. Kasr foizni nuqta bilan yozing: 2.50.</p>
+</section>
+<section class="ti-panel"><div class="ti-heading"><span class="ti-number">3</span><h3>{% if confirmed %}Importni tasdiqlang{% else %}Faylni yuklang va tekshiring{% endif %}</h3></div>
+{% if error %}<div role="alert" class="errorlist">{{ error }}</div>{% endif %}
+{% if confirmed %}
+<div class="ti-tip"><strong>{{ count }} ta qator tekshiruvdan o‘tdi.</strong> Hali saqlanmadi. Quyidagi tugma cashback siyosatlarini bazaga saqlaydi.</div>
+<form method="post">{% csrf_token %}<input type="hidden" name="confirmed" value="{{ confirmed }}"><div class="ti-actions"><button class="ti-submit" type="submit">{{ count }} qatorni tasdiqlash</button><a class="ti-back" href="{% url 'admin:loyalty_policy_import' %}">Boshqa fayl tanlash</a></div></form>
+<p class="ti-muted">Tasdiqlash muddati — 10 daqiqa. Muddat tugasa, faylni qayta tekshiring.</p>
+{% else %}
+<form method="post" enctype="multipart/form-data">{% csrf_token %}{{ form.non_field_errors }}<div class="ti-field" style="max-width:540px"><label for="{{ form.file.id_for_label }}">Excel faylni tanlang</label>{{ form.file }}{{ form.file.errors }}<small>Excel (.xlsx) · 2 MB gacha · 1–10 000 qator</small></div><div class="ti-actions"><button class="ti-submit" type="submit">Faylni tekshirish</button><a class="ti-back" href="{% url 'admin:loyalty_cashbackpolicy_changelist' %}">Ro‘yxatga qaytish</a></div></form>
+<p class="ti-muted">Avval fayl tekshiriladi. Ma’lumotlar faqat keyingi tasdiqlashdan so‘ng saqlanadi.</p>
+{% endif %}
+</section></div>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div style="max-width:700px;padding:20px">
+<h2>{{ product.name }} — {{ product.sap_id }}</h2>
+<p>{{ item.plan.date }} · {{ item.plan.rule }} · {{ item.plan.channel }}</p>
+{% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.name }}" style="max-width:280px;max-height:280px;object-fit:contain">{% endif %}
+<p>Yuklangan rasm mahsulotning asosiy rasmi bo‘ladi: Mini App va barcha tegishli postlarda ishlatiladi.</p>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}{{ form.as_p }}<button type="submit" class="button">Rasmni saqlash</button></form>
+<p><a href="{% url 'admin:channel_posting_plannedproduct_changelist' %}?plan__id__exact={{ item.plan_id }}&amp;window=all">Ro‘yxatga qaytish</a></p>
+</div>
+{% endblock %}

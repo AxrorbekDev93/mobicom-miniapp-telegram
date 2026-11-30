@@ -1,0 +1,39 @@
+{% extends "admin/base_site.html" %}
+
+{% block extrastyle %}
+<style>
+  .wrap { padding:24px 0; }
+  .box { background:#fff; border:1px solid #e5e7eb; border-radius:14px; padding:18px; }
+  .head { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+  .head a { color:#dc2626 !important; text-decoration:none; font-weight:600; }
+  .report-table { width:100%; border-collapse:collapse; }
+  .report-table th, .report-table td { padding:10px 12px; border-bottom:1px solid #f1f5f9; text-align:left; font-size:14px; }
+  .report-table th { background:#f9fafb; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <div class="box">
+    <div class="head">
+      <h2>Yo‘qolgan mijozlar ({{ lost_customer_days }}+ kun)</h2>
+      <a href="{% url 'admin:reports-dashboard' %}?store={{ current_store }}">Dashboardga qaytish</a>
+    </div>
+    <table class="report-table">
+      <thead><tr><th>F.I.Sh.</th><th>SAP ID</th><th>Do‘kon</th><th>Telefon</th><th>Oxirgi buyurtma</th><th>Necha kundan beri yo‘q</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>{{ row.full_name }}</td>
+          <td>{{ row.sap_id }}</td>
+          <td>{{ row.store_name }}</td>
+          <td>{{ row.phone }}</td>
+          <td>{{ row.last_order_date_str }}</td>
+          <td>{{ row.inactive_days }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

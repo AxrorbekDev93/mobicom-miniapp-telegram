@@ -1,0 +1,17 @@
+{% extends "admin/change_form.html" %}
+{% load static %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'admin_custom/admin_ui.css' %}">
+    <link rel="stylesheet" href="{% static 'admin/products/product_pro.css' %}">
+{% endblock %}
+
+{% block field_sets %}
+    {% if product_intelligence_html %}
+        <div style="margin-bottom:20px;">
+            {{ product_intelligence_html|safe }}
+        </div>
+    {% endif %}
+    {{ block.super }}
+{% endblock %}

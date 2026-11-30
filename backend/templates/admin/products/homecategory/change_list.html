@@ -1,0 +1,16 @@
+{% extends "admin/change_list.html" %}
+{% block content %}
+<section style="padding:16px;margin-bottom:16px;border:1px solid #ddd;border-radius:8px;" aria-label="Bosh sahifa kategoriyalari sozlamasi">
+  <strong>Bosh sahifada kategoriyalarni ko‘rsatish:</strong>
+  <span>{% if home_categories_enabled %}Yoqilgan{% else %}O‘chirilgan{% endif %}</span>
+  {% if can_change_home_categories %}
+  <form method="post" action="{% url 'admin:products_homecategory_visibility' %}" style="display:inline-block;margin-left:16px;">
+    {% csrf_token %}
+    <input type="hidden" name="enabled" value="{% if home_categories_enabled %}0{% else %}1{% endif %}">
+    <button type="submit" class="button">{% if home_categories_enabled %}O‘chirish{% else %}Yoqish{% endif %}</button>
+  </form>
+  {% endif %}
+  <p>Faqat quyidagi faol kategoriyalar ko‘rsatiladi. Ro‘yxat bo‘sh yoki sozlama o‘chirilgan bo‘lsa, bosh sahifadagi kategoriya bloki yashiriladi.</p>
+</section>
+{{ block.super }}
+{% endblock %}

@@ -1,0 +1,106 @@
+import React, { useState } from "react";
+import "../styles/ui.css";
+import Navbar from "../components/Navbar";
+
+export default function Checkout({ setTab, totalText }) {
+  const [payment, setPayment] = useState("cash"); // cash | card
+  const [comment, setComment] = useState("");
+
+  return (
+    <div className="page checkoutPage">
+      <div className="header">
+        <div style={{ fontWeight: 900, fontSize: 22 }}>Adres va to‘lov</div>
+        <button className="profileBtn" type="button" onClick={() => setTab("cart")}>←</button>
+      </div>
+
+      <div style={{ padding: "12px 16px 170px" }}>
+        <div className="chkCardWide">
+          {/* MANZIL */}
+          <div className="chkRow">
+            <div className="chkIcon">📍</div>
+            <div className="chkText">
+              <div className="chkTitle">Manzil</div>
+              <div className="chkSub">Manzilni tanlang</div>
+
+              {/* Do'kon info */}
+              <div className="chkStoreLine">
+                Buyurtma: <b>Filial Navoiy</b> do‘konidan chiqariladi
+              </div>
+
+              <button
+                className="chkMapBtn"
+                type="button"
+                onClick={() => {
+                  // 1) Yandex Maps ochiladi (miniapp uchun ishonchli)
+                  const url = "https://yandex.com/maps/?text=" + encodeURIComponent("Tashkent");
+                  window.open(url, "_blank", "noopener,noreferrer");
+                }}
+              >
+                Xaritada tanlash
+              </button>
+            </div>
+            <div className="chkArrow">›</div>
+          </div>
+
+          {/* IZOH */}
+          <div className="chkRow">
+            <div className="chkIcon">💬</div>
+            <div className="chkText">
+              <div className="chkTitle">Izoh</div>
+              <div className="chkSub">Masalan: “Bufet oldiga kelib telefon qiling…”</div>
+              <textarea
+                className="chkTextarea"
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                placeholder="Izoh yozing..."
+                rows={3}
+              />
+            </div>
+            <div className="chkArrow">›</div>
+          </div>
+
+          {/* TO'LOV */}
+          <div className="chkRow">
+            <div className="chkIcon">💳</div>
+            <div className="chkText">
+              <div className="chkTitle">To‘lov</div>
+              <div className="chkSub">Usulni tanlang</div>
+
+              <div className="payToggle">
+                <button
+                  type="button"
+                  className={`payBtn ${payment === "cash" ? "active" : ""}`}
+                  onClick={() => setPayment("cash")}
+                >
+                  Naqd
+                </button>
+                <button
+                  type="button"
+                  className={`payBtn ${payment === "card" ? "active" : ""}`}
+                  onClick={() => setPayment("card")}
+                >
+                  Karta
+                </button>
+              </div>
+            </div>
+            <div className="chkArrow">›</div>
+          </div>
+        </div>
+
+        <div className="chkNote">
+          Yetkazib berish xizmati kompaniya tarafdan amalga oshirilmaydi.
+        </div>
+      </div>
+
+      {/* Pastdagi sariq bar */}
+      <div className="chkBottomWide">
+        <button className="chkConfirmBtn" type="button">
+          Buyurtmani tasdiqlash
+        </button>
+        <div className="chkTotal">{totalText}</div>
+      </div>
+
+      <Navbar tab="cart" setTab={setTab} />
+    </div>
+  );
+}

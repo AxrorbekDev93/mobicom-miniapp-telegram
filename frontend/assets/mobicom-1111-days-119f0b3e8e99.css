@@ -1,0 +1,3 @@
+/* Keep the 11.11 card compact while showing calendar days separately. */
+.figma1111-digits { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 3px; }
+.figma1111-unit > span { font-size: 8px; }

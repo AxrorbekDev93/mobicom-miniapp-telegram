@@ -1,0 +1,196 @@
+from decimal import Decimal
+from django.db.models import Sum
+from django.utils import timezone
+
+from stores.models import ProductStock
+from assortment.models import (
+    AssortmentGlobalSettings,
+    CategoryAssortmentSettings,
+    ProductAssortmentProfile,
+)
+
+
+def clamp(value, min_value=0, max_value=10):
+    try:
+        value = Decimal(str(value))
+    except Exception:
+        value = Decimal("0")
+
+    if value < Decimal(str(min_value)):
+        return Decimal(str(min_value))
+    if value > Decimal(str(max_value)):
+        return Decimal(str(max_value))
+    return value.quantize(Decimal("0.01"))
+
+
+def get_active_global_settings():
+    settings = AssortmentGlobalSettings.objects.filter(is_active=True).order_by("-id").first()
+    if settings:
+        return settings
+    return AssortmentGlobalSettings.objects.create(name="Default settings", is_active=True)
+
+
+def get_product_category_name(product):
+    category = getattr(product, "category", None)
+    if category:
+        for field in ["name", "title"]:
+            value = getattr(category, field, None)
+            if value:
+                return str(value).strip()
+        return str(category).strip()
+
+    return str(getattr(product, "category_name", "")).strip()
+
+
+def get_category_settings(product):
+    category_name = get_product_category_name(product)
+    if not category_name:
+        return None
+
+    return CategoryAssortmentSettings.objects.filter(
+        category_name=category_name,
+        is_active=True,
+    ).first()
+
+
+def setting_value(category_settings, global_settings, field_name):
+    if category_settings:
+        value = getattr(category_settings, field_name, None)
+        if value is not None:
+            return value
+    return getattr(global_settings, field_name)
+
+
+def get_total_stock(product):
+    total = ProductStock.objects.filter(product=product).aggregate(total=Sum("quantity"))["total"]
+    return int(total or 0)
+
+
+def calculate_config_score(profile, category_settings=None):
+    data = profile.config_data or {}
+
+    if category_settings and category_settings.active_config_fields:
+        fields = category_settings.active_config_fields
+    else:
+        fields = list(data.keys())
+
+    values = []
+    for field in fields:
+        try:
+            value = Decimal(str(data.get(field, 0)))
+            if value > 0:
+                values.append(value)
+        except Exception:
+            continue
+
+    if not values:
+        return Decimal("0.00")
+
+    avg = sum(values) / Decimal(len(values))
+    return clamp(avg)
+
+
+def calculate_sales_score(profile):
+    units = Decimal(profile.monthly_units_sold or 0)
+
+    if units <= 0:
+        return Decimal("0.00")
+    if units >= 100:
+        return Decimal("10.00")
+
+    return clamp((units / Decimal("100")) * Decimal("10"))
+
+
+def calculate_margin_score(profile):
+    margin = Decimal(profile.margin_percent or 0)
+
+    if margin <= 0:
+        return Decimal("0.00")
+    if margin >= 40:
+        return Decimal("10.00")
+
+    return clamp((margin / Decimal("40")) * Decimal("10"))
+
+
+def calculate_stock_score(profile, product):
+    stock = Decimal(get_total_stock(product))
+    monthly_units = Decimal(profile.monthly_units_sold or 0)
+
+    if stock <= 0:
+        return Decimal("5.00")
+
+    if monthly_units <= 0:
+        return Decimal("0.00")
+
+    coverage_months = stock / monthly_units
+
+    if coverage_months <= Decimal("1"):
+        return Decimal("10.00")
+    if coverage_months <= Decimal("2"):
+        return Decimal("8.00")
+    if coverage_months <= Decimal("3"):
+        return Decimal("6.00")
+    if coverage_months <= Decimal("5"):
+        return Decimal("4.00")
+
+    return Decimal("2.00")
+
+
+def calculate_final_score(config_score, sales_score, margin_score, stock_score, category_settings, global_settings):
+    config_weight = Decimal(setting_value(category_settings, global_settings, "config_weight"))
+    sales_weight = Decimal(setting_value(category_settings, global_settings, "sales_weight"))
+    margin_weight = Decimal(setting_value(category_settings, global_settings, "margin_weight"))
+    stock_weight = Decimal(setting_value(category_settings, global_settings, "stock_weight"))
+
+    total_weight = config_weight + sales_weight + margin_weight + stock_weight
+    if total_weight <= 0:
+        total_weight = Decimal("100.00")
+
+    final = (
+        config_score * config_weight +
+        sales_score * sales_weight +
+        margin_score * margin_weight +
+        stock_score * stock_weight
+    ) / total_weight
+
+    return clamp(final)
+
+
+def days_since(value):
+    if not value:
+        return None
+    today = timezone.localdate()
+    return (today - value).days
+
+
+
+def calculate_status(profile, product, category_settings, global_settings):
+    if profile.manually_locked_status:
+        return profile.status
+
+    data = analyze_full_year(profile)
+    trend = data["trend"]
+    avg = data["avg"]
+
+    # DEAD
+    if trend == "dead":
+        return ProductAssortmentProfile.STATUS_KILL
+
+    # FALLING
+    if trend == "falling":
+        return ProductAssortmentProfile.STATUS_RISK
+
+    # GROWING
+    if trend == "growing":
+        return ProductAssortmentProfile.STATUS_SCALE
+
+    # STABLE
+    if trend == "stable":
+        if avg >= 50:
+            return ProductAssortmentProfile.STATUS_SCALE
+        elif avg >= 20:
+            return ProductAssortmentProfile.STATUS_OPTIMIZE
+        else:
+            return ProductAssortmentProfile.STATUS_RISK
+
+    return ProductAssortmentProfile.STATUS_NEW

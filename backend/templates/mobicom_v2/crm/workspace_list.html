@@ -1,0 +1,30 @@
+{% extends 'admin/base_site.html' %}
+{% block content %}<main class="mobi-crm-list">
+<div class="topbar">
+    <h1>CRM Workspace</h1>
+    <div class="nav">
+        <a href="/admin/">Admin panel</a>
+        <a href="/admin/crm/crmimportbatch/">CRM import</a>
+    </div>
+</div>
+
+<div class="wrap">
+    <div class="grid">
+        {% for b in batches %}
+            <a class="card" href="/admin/crm-workspace/{{ b.id }}/">
+                <div class="title">{{ b.title|default:"Nomsiz CRM" }}</div>
+                <div class="stats">
+                    <div class="stat"><b>{{ b.imported_rows }}</b><span>Jami mijoz</span></div>
+                    <div class="stat"><b>{{ b.talked_count }}</b><span>Gaplashildi</span></div>
+                    <div class="stat"><b>{{ b.problem_count }}</b><span>Muammo bor</span></div>
+                    <div class="stat"><b>{{ b.no_answer_count }}</b><span>Javob bermadi</span></div>
+                </div>
+                <div class="meta">Import sanasi: {{ b.created_at|date:"d.m.Y H:i" }}</div>
+                <span class="btn">Ishlash</span>
+            </a>
+        {% empty %}
+            <p>Hali CRM import yo‘q.</p>
+        {% endfor %}
+    </div>
+</div>
+</main>{% endblock %}

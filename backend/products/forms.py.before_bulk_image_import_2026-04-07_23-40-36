@@ -1,0 +1,11 @@
+from django import forms
+from .models import Product
+
+
+class ProductImageUploadForm(forms.Form):
+    product = forms.ModelChoiceField(
+        queryset=Product.objects.filter(is_active=True).order_by("name"),
+        label="Product",
+        empty_label="--- Mahsulot tanlang ---",
+    )
+    image = forms.ImageField(label="Image")

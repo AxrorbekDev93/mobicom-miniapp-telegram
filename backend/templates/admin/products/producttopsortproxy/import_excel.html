@@ -1,0 +1,39 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<style>
+.top-import{max-width:1080px;color:#172033;font-size:15px;line-height:1.6}.top-import *{box-sizing:border-box}.top-import h2{font-size:25px;font-weight:700;margin:0 0 6px}.top-import h3{font-size:18px;font-weight:700;margin:0}.ti-muted{color:#64748b}.ti-panel{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:26px;margin-top:22px}.ti-heading{display:flex;align-items:center;gap:12px;margin-bottom:20px}.ti-number{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:#fef2f2;color:#e52329;font-weight:700;flex-shrink:0}.ti-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.ti-card{border:1px solid #e2e8f0;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:10px}.ti-card p{margin:0;min-height:48px;color:#64748b}.top-import a.ti-download{display:block;text-align:center;padding:11px 14px;border:1px solid #f6bfc1;border-radius:9px;color:#c91c23;background:#fff7f7;font-weight:600;text-decoration:none;margin-top:auto}.top-import a.ti-download:hover{background:#fee2e2}.ti-tip{padding:14px 18px;border-radius:10px;background:#f0f6ff;color:#244575;margin-bottom:18px}.ti-example{border-collapse:collapse;width:100%;max-width:520px;margin:14px 0}.ti-example th,.ti-example td{padding:10px 15px;text-align:left;border:1px solid #e2e8f0}.ti-example th{background:#f8fafc;font-weight:600}.ti-fields{display:grid;grid-template-columns:1fr 1fr;gap:24px}.ti-field label{display:block;font-weight:600;margin-bottom:8px}.top-import select,.top-import input[type=file]{display:block;width:100%;min-height:48px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;padding:11px;color:#172033;font-size:15px}.top-import input[type=file]::file-selector-button{background:#f1f5f9;border:0;border-radius:6px;padding:6px 10px;margin-right:10px;color:#172033}.ti-field small{display:block;color:#64748b;margin-top:7px}.ti-actions{display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin-top:24px;padding-top:22px;border-top:1px solid #e2e8f0}.top-import button.ti-submit{background:#e52329;color:white;border:0;border-radius:10px;padding:13px 27px;font-size:15px;font-weight:700;cursor:pointer}.top-import button.ti-submit:hover{background:#c91c23}.top-import a.ti-back{color:#475569;text-decoration:underline}.top-import .errorlist{color:#b91c1c;background:#fef2f2;border-radius:8px;padding:10px 14px;margin:10px 0;list-style:none}.top-import :focus-visible{outline:3px solid #93c5fd;outline-offset:3px}.dark .top-import{color:#e2e8f0}.dark .ti-panel,.dark .ti-card{background:#111827;border-color:#374151}.dark .ti-example th{background:#1f2937}.dark .ti-muted,.dark .ti-card p,.dark .ti-field small{color:#cbd5e1}@media(max-width:760px){.ti-grid,.ti-fields{grid-template-columns:1fr}.ti-panel{padding:18px}.ti-card p{min-height:0}.top-import h2{font-size:22px}}
+</style>
+<div class="top-import">
+<h2>Mahsulotlar tartibini Excel orqali yangilash</h2>
+<p class="ti-muted">Kerakli shablonni yuklab oling, tartib sonlarini kiriting va tayyor faylni yuklang.</p>
+<section class="ti-panel">
+ <div class="ti-heading"><span class="ti-number">1</span><h3>Qayerdagi tartibni o‘zgartirmoqchisiz?</h3></div>
+ <div class="ti-grid">
+  <div class="ti-card"><h3>Bosh ekran</h3><p>Mini App bosh sahifasidagi mahsulotlar tartibi.</p><a class="ti-download" href="{% url 'admin:products_producttopsortproxy_template' %}?mode=home">↓ Bosh ekran shabloni</a></div>
+  <div class="ti-card"><h3>Kategoriya ichida</h3><p>Har bir mahsulotning o‘z kategoriyasi ichidagi tartibi.</p><a class="ti-download" href="{% url 'admin:products_producttopsortproxy_template' %}?mode=category">↓ Kategoriya shabloni</a></div>
+  <div class="ti-card"><h3>Ikkalasi birga</h3><p>Bosh ekran va kategoriya tartibini bitta faylda yangilash.</p><a class="ti-download" href="{% url 'admin:products_producttopsortproxy_template' %}?mode=both">↓ Birgalikdagi shablon</a></div>
+ </div>
+</section>
+<section class="ti-panel">
+ <div class="ti-heading"><span class="ti-number">2</span><h3>Excel faylni to‘ldiring</h3></div>
+ <div class="ti-tip"><strong>Katta son — yuqoriroq o‘rin.</strong> Masalan, 100 berilgan mahsulot 50 berilgan mahsulotdan oldin chiqadi.</div>
+ <p>Alohida shablonda <strong>sap_id</strong> — mahsulot kodi, <strong>sort_order</strong> — tartib soni.</p>
+ <table class="ti-example"><caption style="text-align:left;color:#64748b;padding-bottom:8px">To‘ldirish namunasi (kodlarni o‘zingiznikiga almashtiring)</caption><thead><tr><th scope="col">sap_id</th><th scope="col">sort_order</th></tr></thead><tbody><tr><td>AD0007</td><td>100</td></tr><tr><td>AD0030</td><td>50</td></tr></tbody></table>
+ <p class="ti-muted">Birgalikdagi shablonda: <strong>home_sort_order</strong> — bosh ekran, <strong>category_sort_order</strong> — kategoriya tartibi. Ustun nomlarini o‘zgartirmang.</p>
+ <p class="ti-muted">0 yoki musbat butun son kiriting. Bo‘sh qoldirilgan tartib katagi o‘zgarmaydi; har bir qatorda kamida bitta tartib soni bo‘lsin. Faylda yo‘q mahsulotlar saqlanadi.</p>
+ <p class="ti-muted">Bazadan topilmagan SAP ID’lar o‘tkazib yuboriladi, qolgan mahsulotlar tartibi yangilanadi. Natijada yangilangan va o‘tkazib yuborilgan mahsulotlar soni ko‘rsatiladi.</p>
+</section>
+<section class="ti-panel">
+ <div class="ti-heading"><span class="ti-number">3</span><h3>Tayyor faylni yuklang</h3></div>
+ <form method="post" enctype="multipart/form-data">{% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="ti-fields">
+   <div class="ti-field"><label for="{{ form.mode.id_for_label }}">Qaysi tartib yangilansin?</label>{{ form.mode }}{{ form.mode.errors }}<small>Yuklab olgan shabloningizga mos turni tanlang.</small></div>
+   <div class="ti-field"><label for="{{ form.file.id_for_label }}">Excel faylni tanlang</label>{{ form.file }}{{ form.file.errors }}<small>.xlsx format · 5 MB gacha · 10 000 qatorgacha</small></div>
+  </div>
+  <div class="ti-actions"><button type="submit" class="ti-submit">Tartibni yangilash</button><a class="ti-back" href="{% url 'admin:products_producttopsortproxy_changelist' %}">Ro‘yxatga qaytish</a></div>
+  <p class="ti-muted" style="margin-top:14px">Ustunlar yoki tartib sonlarida xato bo‘lsa, o‘zgarishlar saqlanmaydi va xato shu sahifada ko‘rsatiladi. Bazada yo‘q mahsulotlar esa importni to‘xtatmaydi.</p>
+ </form>
+</section>
+</div>
+{% endblock %}

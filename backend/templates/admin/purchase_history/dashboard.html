@@ -1,0 +1,27 @@
+{% extends 'admin/base_site.html' %}
+{% block content %}
+<style>
+.ph-panel{padding:20px;border:1px solid #d1d5db;border-radius:10px;margin-bottom:20px}.ph-panel h2{font-size:18px;font-weight:600;margin-bottom:12px}.ph-panel p{margin:8px 0}.ph-row{display:flex;gap:18px;flex-wrap:wrap}.ph-table{width:100%;border-collapse:collapse}.ph-table th,.ph-table td{padding:10px;text-align:left;border-bottom:1px solid #d1d5db}.ph-muted{color:#64748b}.ph-error{color:#dc2626}.ph-button{background:#2563eb;color:white;padding:10px 16px;border-radius:6px;border:0;cursor:pointer}.ph-ok{color:#15803d}.ph-scroll{overflow-x:auto}.ph-field input{padding:8px;border:1px solid #9ca3af;border-radius:5px;color:inherit;background:transparent}
+</style>
+<div class="ph-panel">
+ <h2>Smartup xarid tarixi — Tashkent - 9</h2>
+ <p>Reja: <strong>har 10 kunda avtomatik yuklash</strong>. Keyingi navbat: {{ data.settings.next_due_display|default:'—' }} (Toshkent vaqti).</p>
+ <p>Server connectori: {% if worker_online %}<strong class="ph-ok">Onlayn</strong>{% else %}<strong class="ph-error">Server workeridan aloqa yo‘q</strong>{% endif %}. Oxirgi aloqa: {{ data.settings.worker_seen_at_display|default:'hali ulanmagan' }}.</p>
+ <p class="ph-muted">Eksport va import serverda avtomatik bajariladi. Mac yoki Chrome’ni ochiq qoldirish shart emas. Smartup’ga kirish serverda avtomatik yangilanadi.</p>
+ {% if service_error %}<p class="ph-error">{{ service_error }}</p>{% endif %}
+ <p>Saqlangan: <strong>{{ data.totals.rows|default:0 }} yozuv</strong>, {{ data.totals.customers|default:0 }} mijoz. Sof miqdor: {{ data.totals.net|default:0 }}.</p>
+ <p>Tasdiqlangan sana oralig‘i:</p><ul>{% for span in data.coverage.ranges %}<li>{{ span.start }} — {{ span.end }} ({{ span.days }} kun)</li>{% empty %}<li>Hali yuklanmagan</li>{% endfor %}</ul>
+</div>
+<div class="ph-panel">
+ <h2>Qo‘lda yuklash</h2>
+ <p>Tugagan kunlarni tanlang. Mavjud davr qayta yuklansa, miqdor ikki marta qo‘shilmaydi.</p>
+ <form method="post">{% csrf_token %}{{ form.non_field_errors }}
+ <div class="ph-row"><div class="ph-field"><label for="id_start">Qachondan</label><br><input type="date" id="id_start" name="start" required value="{% if form.is_bound %}{{ form.start.value|default:'' }}{% else %}{{ default_start }}{% endif %}">{{ form.start.errors }}</div>
+ <div class="ph-field"><label for="id_end">Qachongacha</label><br><input type="date" id="id_end" name="end" required value="{% if form.is_bound %}{{ form.end.value|default:'' }}{% else %}{{ default_end }}{% endif %}">{{ form.end.errors }}</div></div>
+ <p><button class="ph-button" type="submit">Yuklashni boshlash</button> <a href="{% url 'purchase_history_dashboard' %}">Holatni yangilash</a></p></form>
+</div>
+<div class="ph-panel ph-scroll"><h2>Yuklash tarixi</h2>
+<table class="ph-table"><thead><tr><th>Davr</th><th>Holat</th><th>Bosqich</th><th>Yozuvlar / mijozlar</th><th>Sotuv / qaytish / sof</th><th>Navbatga qo‘yildi / tugadi</th><th>Turi va xatolar</th></tr></thead><tbody>
+{% for job in data.jobs %}<tr><td>{{ job.start_date }}<br>{{ job.end_date }}</td><td>{% if job.status == 'success' %}<span class="ph-ok">Yuklandi</span>{% elif job.status == 'failed' %}<span class="ph-error">Xatolik</span>{% elif job.status == 'running' %}Yuklanmoqda{% else %}Navbatda{% endif %}</td><td>{{ job.stage }}</td><td>{% if job.result %}{{ job.result.rows }} / {{ job.result.customers }}{% else %}—{% endif %}</td><td>{% if job.result %}{{ job.result.sold|floatformat:'-2' }} / {{ job.result.returned|floatformat:'-2' }} / {{ job.result.net|floatformat:'-2' }}{% else %}—{% endif %}</td><td>{{ job.created_at_display }}<br>{{ job.finished_at_display }}</td><td>{% if job.source == 'manual' %}Qo‘lda{% elif job.source == 'scheduled' %}Avtomatik{% else %}Boshlang‘ich{% endif %}<br><span class="ph-error">{{ job.error }}</span></td></tr>{% empty %}<tr><td colspan="7">Yuklashlar yo‘q</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

@@ -1,0 +1,24 @@
+<div class="post-schedule" data-post-schedule data-statuses="{{ widget.statuses }}">
+  <input type="hidden" name="{{ widget.name }}" id="{{ widget.attrs.id }}" value="{{ widget.value }}" data-slot-value>
+  <div class="ps-heading"><strong>Qaysi sana va vaqtlarda yuborilsin?</strong><span>Toshkent vaqti</span></div>
+  <p class="ps-hint">Bitta sana uchun bir nechta vaqt qo‘shing. Har bir vaqtda navbatdagi mahsulotlar yuboriladi.</p>
+  <div class="ps-controls">
+    <label>Sana<input type="date" data-ps-date min="2026-01-01" max="2100-12-31"></label>
+    <label>Vaqt<input type="time" data-ps-time step="60" value="09:00"></label>
+    <button type="button" class="ps-primary" data-ps-add>Vaqtni qo‘shish</button>
+  </div>
+  <details class="ps-interval">
+    <summary>Har 30 daqiqada yoki boshqa oraliqda qo‘shish</summary>
+    <div class="ps-controls">
+      <label>Boshlanishi<input type="time" value="09:00" step="60" data-ps-start></label>
+      <label>Tugashi<input type="time" value="18:00" step="60" data-ps-end></label>
+      <label>Oraliq<select data-ps-step><option value="15">15 daqiqa</option><option value="30" selected>30 daqiqa</option><option value="60">1 soat</option><option value="120">2 soat</option></select></label>
+      <button type="button" data-ps-range>Vaqtlarni qo‘shish</button>
+    </div>
+    <p class="ps-hint">Vaqtlar tanlangan oraliq bo‘yicha yuqoridagi sanaga qo‘shiladi.</p>
+  </details>
+  <p class="ps-error" data-ps-error role="alert" hidden></p>
+  <div class="ps-list" data-ps-list></div>
+  <p class="ps-total" data-ps-total aria-live="polite"></p>
+  <p class="ps-hint ps-save">Jadvalni tasdiqlash uchun pastdagi <strong>Saqlash</strong> tugmasini bosing. O‘tib ketgan vaqtlardagi postlar yuborilmaydi.</p>
+</div>

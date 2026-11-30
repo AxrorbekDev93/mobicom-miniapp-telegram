@@ -1,0 +1,838 @@
+{% extends "admin/base_site.html" %}
+{% load mobicom_currency l10n %}
+{% block content %}
+
+<style>
+.lt-wrap{max-width:1400px;margin:auto;padding:10px 0 40px}
+.lt-head{margin-bottom:22px}
+.lt-title{font-size:28px;font-weight:700}
+.lt-sub{color:#6b7280;margin-top:4px}
+.lt-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:20px;margin-bottom:20px}
+.lt-two{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px}
+.lt-card{border:1px solid rgba(128,128,128,.2);border-radius:16px;padding:20px;background:var(--body-bg,#fff)}
+.lt-card h2{font-size:18px;font-weight:700;margin:0 0 18px}
+.lt-label{display:block;font-size:13px;font-weight:600;margin:16px 0 7px}
+.lt-search{position:relative}
+.lt-input{width:100%;box-sizing:border-box;padding:12px;border:1px solid rgba(128,128,128,.35);border-radius:10px;background:transparent;color:inherit;font-size:15px}
+.lt-results{display:none;position:absolute;left:0;right:0;top:50px;z-index:1000;max-height:300px;overflow:auto;background:var(--body-bg,#fff);border:1px solid rgba(128,128,128,.25);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.15)}
+.lt-result{padding:12px;cursor:pointer;border-bottom:1px solid rgba(128,128,128,.12)}
+.lt-result:hover{background:rgba(128,128,128,.08)}
+.lt-name{font-weight:700}
+.lt-meta{font-size:12px;color:#6b7280;margin-top:3px}
+.lt-selected{display:none;margin-top:12px;padding:13px;border-radius:10px;background:rgba(37,99,235,.08)}
+.lt-quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.lt-quick button{padding:8px 14px;border:1px solid rgba(128,128,128,.25);border-radius:9px;background:transparent;color:inherit;cursor:pointer}
+.lt-total{margin-top:18px;padding:15px;border-radius:12px;background:rgba(16,185,129,.1)}
+.lt-total small{color:#6b7280}
+.lt-total strong{display:block;font-size:24px;margin-top:4px}
+.lt-submit{width:100%;padding:13px;margin-top:16px;border:0;border-radius:10px;background:#2563eb;color:white;font-weight:700;cursor:pointer}
+.lt-submit:disabled{opacity:.45;cursor:not-allowed}
+.lt-message{display:none;margin-top:12px;padding:12px;border-radius:10px}
+.lt-success{display:block;background:rgba(16,185,129,.12)}
+.lt-error{display:block;background:rgba(239,68,68,.12)}
+.lt-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.lt-stat{padding:16px;border-radius:12px;background:rgba(128,128,128,.07)}
+.lt-stat small{color:#6b7280}
+.lt-stat strong{display:block;font-size:24px;margin-top:5px}
+.lt-table-wrap{overflow:auto}
+.lt-table{width:100%;border-collapse:collapse}
+.lt-table th{text-align:left;color:#6b7280;font-size:12px;padding:9px;border-bottom:1px solid rgba(128,128,128,.2)}
+.lt-table td{padding:10px 9px;border-bottom:1px solid rgba(128,128,128,.1)}
+.lt-empty{text-align:center;color:#6b7280;padding:25px}
+@media(max-width:900px){.lt-grid,.lt-two{grid-template-columns:1fr}}
+
+.lt-add-customer{
+    margin:12px;
+    padding:14px;
+    border:1px solid rgba(37,99,235,.20);
+    border-radius:12px;
+    background:rgba(37,99,235,.05);
+}
+.lt-add-title{
+    font-weight:700;
+    margin-bottom:12px;
+}
+.lt-add-field{
+    margin-bottom:10px;
+}
+.lt-add-field label{
+    display:block;
+    font-size:12px;
+    font-weight:600;
+    margin-bottom:5px;
+}
+.lt-add-btn{
+    width:100%;
+    padding:11px;
+    border:0;
+    border-radius:9px;
+    background:#2563eb;
+    color:#fff;
+    font-weight:700;
+    cursor:pointer;
+}
+.lt-add-btn:disabled{
+    opacity:.5;
+    cursor:not-allowed;
+}
+.lt-new-link{
+    display:block;
+    width:calc(100% - 24px);
+    margin:0 12px 12px;
+    padding:11px;
+    border:1px solid #2563eb;
+    border-radius:9px;
+    background:transparent;
+    color:#2563eb;
+    font-weight:700;
+    cursor:pointer;
+}
+
+
+.lt-delete-btn{
+    padding:7px 11px;
+    border:1px solid #dc2626;
+    border-radius:8px;
+    background:transparent;
+    color:#dc2626;
+    font-size:12px;
+    font-weight:700;
+    cursor:pointer;
+}
+.lt-delete-btn:hover{
+    background:#dc2626;
+    color:#fff;
+}
+
+</style>
+
+<div class="lt-wrap">
+
+<div class="lt-head">
+    <div class="lt-title">Lototron</div>
+    <div class="lt-sub">Mijozlarga kupon berish va Lototron statistikasi</div>
+</div>
+
+<div class="lt-grid">
+
+<div class="lt-card">
+    <h2>Kupon berish</h2>
+
+    <label class="lt-label">Mijozni qidiring</label>
+
+    <div class="lt-search">
+        <input id="customerSearch" class="lt-input"
+               placeholder="Mijoz nomi, ish joyi yoki telefon..."
+               autocomplete="off">
+        <div id="customerResults" class="lt-results"></div>
+    </div>
+
+    <div id="selectedCustomer" class="lt-selected">
+        <div id="selectedCustomerName" class="lt-name"></div>
+        <div id="selectedCustomerMeta" class="lt-meta"></div>
+    </div>
+
+    <label class="lt-label">Kupon soni</label>
+
+    <input id="couponCount" class="lt-input"
+           type="number" min="1" max="1000" value="1">
+
+    <div class="lt-quick">
+        <button type="button" data-count="1">1 ta</button>
+        <button type="button" data-count="2">2 ta</button>
+        <button type="button" data-count="3">3 ta</button>
+        <button type="button" data-count="5">5 ta</button>
+        <button type="button" data-count="10">10 ta</button>
+    </div>
+
+    <div class="lt-total">
+        <small>Kuponlar qiymati</small>
+        <strong id="couponTotal">{{ coupon_value }} {% money_unit %}</strong>
+    </div>
+
+    <button id="submitCoupon" class="lt-submit" disabled>
+        Kuponni tasdiqlash
+    </button>
+
+    <div id="formMessage" class="lt-message"></div>
+</div>
+
+<div class="lt-card">
+    <h2>Umumiy statistika</h2>
+
+    <div class="lt-stats">
+        <div class="lt-stat">
+            <small>Jami kupon</small>
+            <strong>{{ total_coupons }}</strong>
+        </div>
+
+        <div class="lt-stat">
+            <small>Jami qiymat</small>
+            <strong class="lt-money">{{ total_amount }}</strong>
+        </div>
+
+        <div class="lt-stat">
+            <small>Mijozlar</small>
+            <strong>{{ customers_count }}</strong>
+        </div>
+
+        <div class="lt-stat">
+            <small>1 mijozga o‘rtacha</small>
+            <strong>{{ average_coupons }}</strong>
+        </div>
+    </div>
+
+    <div class="lt-meta" style="margin-top:15px">
+        Jami {{ transaction_count }} ta operatsiya
+    </div>
+</div>
+
+</div>
+
+<div class="lt-two">
+
+<div class="lt-card">
+<h2>Eng ko‘p kupon olganlar</h2>
+
+{% if top_customers %}
+<div class="lt-table-wrap">
+<table class="lt-table">
+<thead>
+<tr><th>Mijoz</th><th>Kupon</th><th>Summa</th></tr>
+</thead>
+<tbody>
+{% for row in top_customers %}
+<tr>
+<td>
+<div class="lt-name">{{ row.lototron_customer__full_name|default:row.lototron_customer__store_name }}</div>
+<div class="lt-meta">{{ row.lototron_customer__phone|default:"" }}</div>
+</td>
+<td><strong>{{ row.coupon_count }}</strong></td>
+<td class="lt-money">{{ row.total_amount }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% else %}
+<div class="lt-empty">Hozircha ma’lumot yo‘q</div>
+{% endif %}
+</div>
+
+<div class="lt-card">
+<h2>Eng kam kupon olganlar</h2>
+
+{% if low_customers %}
+<div class="lt-table-wrap">
+<table class="lt-table">
+<thead>
+<tr><th>Mijoz</th><th>Kupon</th><th>Summa</th></tr>
+</thead>
+<tbody>
+{% for row in low_customers %}
+<tr>
+<td>
+<div class="lt-name">{{ row.lototron_customer__full_name|default:row.lototron_customer__store_name }}</div>
+<div class="lt-meta">{{ row.lototron_customer__phone|default:"" }}</div>
+</td>
+<td><strong>{{ row.coupon_count }}</strong></td>
+<td class="lt-money">{{ row.total_amount }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% else %}
+<div class="lt-empty">Hozircha ma’lumot yo‘q</div>
+{% endif %}
+</div>
+
+</div>
+
+<div class="lt-card">
+<h2>Oxirgi operatsiyalar</h2>
+
+{% if recent_transactions %}
+<div class="lt-table-wrap">
+<table class="lt-table">
+<thead>
+<tr>
+<th>Amal</th>
+<th>Mijoz</th>
+<th>Kupon</th>
+<th>Summa</th>
+<th>Operator</th>
+<th>Vaqt</th>
+</tr>
+</thead>
+<tbody>
+{% for item in recent_transactions %}
+<tr>
+<td>
+    <button
+        type="button"
+        class="lt-delete-btn"
+        data-id="{{ item.id }}"
+        data-name="{{ item.lototron_customer.full_name|escapejs }}"
+        data-coupons="{{ item.coupon_count }}"
+        data-amount="{{ item.total_amount|base_value:item.currency }}">
+        O‘chirish
+    </button>
+</td>
+<td>
+<div class="lt-name">{{ item.lototron_customer.full_name|default:item.lototron_customer.store_name }}</div>
+<div class="lt-meta">{{ item.lototron_customer.phone|default:"" }}</div>
+</td>
+<td><strong>{{ item.coupon_count }}</strong></td>
+<td class="lt-money">{{ item.total_amount|base_money:item.currency }}</td>
+<td>{{ item.created_by|default:"—" }}</td>
+<td>{{ item.created_at|date:"d.m.Y H:i" }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% else %}
+<div class="lt-empty">Hali kupon berilmagan</div>
+{% endif %}
+</div>
+
+</div>
+
+
+<script>
+(function () {
+    const COUPON_VALUE = Number("{{ coupon_value|unlocalize }}");
+
+    let selectedCustomerId = null;
+    let searchTimer = null;
+
+    const searchInput = document.getElementById("customerSearch");
+    const results = document.getElementById("customerResults");
+    const selectedBox = document.getElementById("selectedCustomer");
+    const selectedName = document.getElementById("selectedCustomerName");
+    const selectedMeta = document.getElementById("selectedCustomerMeta");
+    const couponCount = document.getElementById("couponCount");
+    const couponTotal = document.getElementById("couponTotal");
+    const submitButton = document.getElementById("submitCoupon");
+
+    function formatMoney(value) {
+        return new Intl.NumberFormat("uz-UZ").format(value) + " {% money_unit %}";
+    }
+
+    function updateTotal() {
+        let count = parseInt(couponCount.value || "0", 10);
+
+        if (!Number.isFinite(count) || count < 1) {
+            count = 0;
+        }
+
+        couponTotal.textContent = formatMoney(count * COUPON_VALUE);
+
+        submitButton.disabled =
+            !selectedCustomerId || count < 1 || count > 1000;
+    }
+
+
+    function showNewCustomerForm(query) {
+        results.innerHTML = "";
+
+        const box = document.createElement("div");
+        box.className = "lt-add-customer";
+
+        const title = document.createElement("div");
+        title.className = "lt-add-title";
+        title.textContent = "Yangi mijoz qo‘shish";
+        box.appendChild(title);
+
+        function createField(labelText, value, placeholder) {
+            const wrap = document.createElement("div");
+            wrap.className = "lt-add-field";
+
+            const label = document.createElement("label");
+            label.textContent = labelText;
+
+            const input = document.createElement("input");
+            input.className = "lt-input";
+            input.value = value || "";
+            input.placeholder = placeholder || "";
+
+            wrap.appendChild(label);
+            wrap.appendChild(input);
+            box.appendChild(wrap);
+
+            return input;
+        }
+
+        const nameInput = createField(
+            "Mijoz ismi",
+            query,
+            "Ism familiya"
+        );
+
+        const workplaceInput = createField(
+            "Ish joyi",
+            "",
+            "Masalan: 51 O‘rikzor"
+        );
+
+        const phoneInput = createField(
+            "Telefon",
+            "",
+            "Masalan: 90 123 45 67"
+        );
+
+        const saveButton = document.createElement("button");
+        saveButton.type = "button";
+        saveButton.className = "lt-add-btn";
+        saveButton.textContent = "Mijozni qo‘shish";
+
+        box.appendChild(saveButton);
+        results.appendChild(box);
+        results.style.display = "block";
+
+        nameInput.focus();
+
+        saveButton.addEventListener("click", async function () {
+            const fullName = nameInput.value.trim();
+            const workplace = workplaceInput.value.trim();
+            const phone = phoneInput.value.trim();
+
+            if (!fullName) {
+                nameInput.focus();
+                return;
+            }
+
+            saveButton.disabled = true;
+            saveButton.textContent = "Saqlanmoqda...";
+
+            try {
+                const response = await fetch(
+                    "/admin/lototron-panel/customers/create/",
+                    {
+                        method: "POST",
+                        credentials: "same-origin",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "X-CSRFToken": (
+                            document.cookie
+                                .split("; ")
+                                .find(row => row.startsWith("csrftoken="))
+                                ?.split("=")[1] || ""
+                        )
+                        },
+                        body: JSON.stringify({
+                            full_name: fullName,
+                            workplace: workplace,
+                            phone: phone
+                        })
+                    }
+                );
+
+                const data = await response.json();
+
+                if (response.status === 409 && data.customer) {
+                    selectCustomer(data.customer);
+                    return;
+                }
+
+                if (!response.ok || !data.ok) {
+                    throw new Error(
+                        data.error || "Mijoz saqlanmadi"
+                    );
+                }
+
+                selectCustomer(data.customer);
+
+                couponCount.focus();
+                couponCount.select();
+
+            } catch (error) {
+                saveButton.disabled = false;
+                saveButton.textContent = "Mijozni qo‘shish";
+                alert(error.message || "Xatolik yuz berdi");
+            }
+        });
+    }
+
+    function selectCustomer(customer) {
+        selectedCustomerId = customer.id;
+
+        selectedName.textContent =
+            customer.full_name ||
+            customer.store_name ||
+            ("Mijoz #" + customer.id);
+
+        selectedMeta.textContent = [
+            customer.workplace,
+            customer.phone
+        ].filter(Boolean).join(" • ");
+
+        selectedBox.style.display = "block";
+        results.style.display = "none";
+
+        searchInput.value =
+            customer.full_name ||
+            customer.store_name ||
+            "";
+
+        updateTotal();
+    }
+
+    async function searchCustomers(query) {
+        try {
+            const response = await fetch(
+                "/admin/lototron-panel/customers/?q=" +
+                encodeURIComponent(query),
+                {
+                    credentials: "same-origin"
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("HTTP " + response.status);
+            }
+
+            const data = await response.json();
+
+            results.innerHTML = "";
+
+            if (!data.results || data.results.length === 0) {
+                const empty = document.createElement("div");
+                empty.className = "lt-empty";
+                empty.textContent = "Mijoz topilmadi";
+                results.appendChild(empty);
+
+                const addButton = document.createElement("button");
+                addButton.type = "button";
+                addButton.className = "lt-new-link";
+                addButton.textContent = "+ Yangi mijoz qo‘shish";
+
+                addButton.addEventListener("click", function (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    showNewCustomerForm(query);
+                });
+
+                results.appendChild(addButton);
+                results.style.display = "block";
+                return;
+            }
+
+            data.results.forEach(function (customer) {
+                const item = document.createElement("div");
+                item.className = "lt-result";
+
+                const name = document.createElement("div");
+                name.className = "lt-name";
+                name.textContent =
+                    customer.full_name ||
+                    customer.store_name ||
+                    ("Mijoz #" + customer.id);
+
+                const meta = document.createElement("div");
+                meta.className = "lt-meta";
+                meta.textContent = [
+                    customer.workplace,
+            customer.phone
+                ].filter(Boolean).join(" • ");
+
+                item.appendChild(name);
+                item.appendChild(meta);
+
+                item.addEventListener("click", function () {
+                    selectCustomer(customer);
+                });
+
+                results.appendChild(item);
+            });
+
+            results.style.display = "block";
+
+        } catch (error) {
+            console.error("Lototron customer search:", error);
+
+            results.innerHTML = "";
+
+            const empty = document.createElement("div");
+            empty.className = "lt-empty";
+            empty.textContent = "Mijozlarni yuklashda xatolik";
+
+            results.appendChild(empty);
+            results.style.display = "block";
+        }
+    }
+
+    searchInput.addEventListener("input", function () {
+        clearTimeout(searchTimer);
+
+        selectedCustomerId = null;
+        selectedBox.style.display = "none";
+        updateTotal();
+
+        const query = this.value.trim();
+
+        if (query.length < 1) {
+            results.style.display = "none";
+            results.innerHTML = "";
+            return;
+        }
+
+        searchTimer = setTimeout(function () {
+            searchCustomers(query);
+        }, 250);
+    });
+
+    couponCount.addEventListener("input", updateTotal);
+
+    document.querySelectorAll(".lt-quick button").forEach(function (button) {
+        button.addEventListener("click", function () {
+            couponCount.value = this.dataset.count;
+            updateTotal();
+        });
+    });
+
+    document.addEventListener("click", function (event) {
+        if (!event.target.closest(".lt-search")) {
+            results.style.display = "none";
+        }
+    });
+
+    updateTotal();
+
+    window.LototronUI = {
+        getCustomerId: function () {
+            return selectedCustomerId;
+        },
+        updateTotal: updateTotal
+    };
+})();
+</script>
+
+
+<script>
+(function () {
+    const submitButton = document.getElementById("submitCoupon");
+    const couponCount = document.getElementById("couponCount");
+    const message = document.getElementById("formMessage");
+    const selectedName = document.getElementById("selectedCustomerName");
+
+    function getCookie(name) {
+        const cookies = document.cookie ? document.cookie.split(";") : [];
+
+        for (let cookie of cookies) {
+            cookie = cookie.trim();
+
+            if (cookie.startsWith(name + "=")) {
+                return decodeURIComponent(
+                    cookie.substring(name.length + 1)
+                );
+            }
+        }
+
+        return null;
+    }
+
+    submitButton.addEventListener("click", async function () {
+        const customerId = window.LototronUI.getCustomerId();
+        const count = parseInt(couponCount.value || "0", 10);
+
+        if (!customerId || count < 1 || count > 1000) {
+            return;
+        }
+
+        const customer = selectedName.textContent || "Mijoz";
+        const amount = count * 2000000;
+
+        const formattedAmount =
+            new Intl.NumberFormat("uz-UZ").format(amount) + " {% money_unit %}";
+
+        const confirmed = window.confirm(
+            customer +
+            "\n\nKupon: " + count + " ta" +
+            "\nQiymati: " + formattedAmount +
+            "\n\nTasdiqlaysizmi?"
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        submitButton.disabled = true;
+        submitButton.textContent = "Saqlanmoqda...";
+
+        message.className = "lt-message";
+        message.textContent = "";
+
+        try {
+            const response = await fetch(
+                "/admin/lototron-panel/coupons/",
+                {
+                    method: "POST",
+                    credentials: "same-origin",
+
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": (
+                            document.cookie
+                                .split("; ")
+                                .find(row => row.startsWith("csrftoken="))
+                                ?.split("=")[1] || ""
+                        )
+                    },
+
+                    body: JSON.stringify({
+                        customer_id: customerId,
+                        coupon_count: count
+                    })
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok || !data.ok) {
+                throw new Error(
+                    data.error || "Kuponni saqlashda xatolik"
+                );
+            }
+
+            message.textContent =
+                count + " ta kupon muvaffaqiyatli berildi.";
+
+            message.className =
+                "lt-message lt-success";
+
+            submitButton.textContent =
+                "Saqlandi";
+
+            setTimeout(function () {
+                window.location.reload();
+            }, 800);
+
+        } catch (error) {
+            console.error("Lototron save:", error);
+
+            message.textContent =
+                error.message || "Xatolik yuz berdi";
+
+            message.className =
+                "lt-message lt-error";
+
+            submitButton.textContent =
+                "Kuponni tasdiqlash";
+
+            window.LototronUI.updateTotal();
+        }
+    });
+})();
+</script>
+
+<!-- LOTOTRON_JS -->
+
+
+<script>
+/* LOTOTRON_DELETE_TRANSACTION */
+(function () {
+
+    function csrfToken() {
+        const row = document.cookie
+            .split("; ")
+            .find(function (item) {
+                return item.startsWith("csrftoken=");
+            });
+
+        return row
+            ? decodeURIComponent(row.split("=")[1])
+            : "";
+    }
+
+    document.querySelectorAll(".lt-delete-btn").forEach(function (button) {
+
+        button.addEventListener("click", async function () {
+
+            const id = this.dataset.id;
+            const name = this.dataset.name;
+            const coupons = this.dataset.coupons;
+            const amount = Number(this.dataset.amount || 0);
+
+            const formattedAmount =
+                new Intl.NumberFormat("uz-UZ").format(amount) + " {% money_unit %}";
+
+            const confirmed = window.confirm(
+                name +
+                "\n\n" +
+                coupons + " ta kupon\n" +
+                formattedAmount +
+                "\n\nUshbu tranzaksiyani o‘chirasizmi?"
+            );
+
+            if (!confirmed) {
+                return;
+            }
+
+            const originalText = this.textContent;
+
+            this.disabled = true;
+            this.textContent = "O‘chirilmoqda...";
+
+            try {
+
+                const response = await fetch(
+                    "/admin/lototron-panel/transactions/" +
+                    id +
+                    "/delete/",
+                    {
+                        method: "POST",
+                        credentials: "same-origin",
+                        headers: {
+                            "X-CSRFToken": csrfToken()
+                        }
+                    }
+                );
+
+                const data = await response.json();
+
+                if (!response.ok || !data.ok) {
+                    throw new Error(
+                        data.error || "Tranzaksiya o‘chirilmadi"
+                    );
+                }
+
+                window.location.reload();
+
+            } catch (error) {
+
+                alert(error.message || "Xatolik yuz berdi");
+
+                this.disabled = false;
+                this.textContent = originalText;
+            }
+        });
+    });
+
+})();
+</script>
+
+
+<script>
+/* LOTOTRON_MONEY_FORMAT */
+(function () {
+    document.querySelectorAll(".lt-money").forEach(function (element) {
+        const raw = element.textContent
+            .replace(/\s/g, "")
+            .replace(/[^\d-]/g, "");
+
+        const value = Number(raw);
+
+        if (!Number.isFinite(value)) {
+            return;
+        }
+
+        element.textContent = new Intl.NumberFormat("ru-RU")
+            .format(value)
+            .replace(/\u00A0/g, " ");
+    });
+})();
+</script>
+
+{% endblock %}

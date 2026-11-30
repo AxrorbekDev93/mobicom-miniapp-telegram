@@ -1,0 +1,213 @@
+from customers.models import Customer
+from django.db import models
+from django import forms
+from django.urls import path, reverse
+from django.shortcuts import redirect
+from django.utils.html import format_html
+from django.contrib import admin
+
+# Register your models here.
+
+from .models import SaleGroup
+
+
+@admin.register(SaleGroup)
+class SaleGroupAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "name",
+        "store",
+        "group_id",
+        "is_active",
+    )
+    list_filter = ("is_active",)
+    search_fields = ("name", "group_id", "store__name", "store__store_code")
+    fields = (
+        "store",
+        "name",
+        "group_id",
+        "is_active",
+        "new_topic_id",
+        "confirmed_topic_id",
+        "processing_topic_id",
+        "shipped_topic_id",
+        "completed_topic_id",
+        "cancelled_topic_id",
+    )
+
+from .models import BroadcastMessage, BroadcastLog
+from .services import send_broadcast_message
+
+
+
+class BroadcastMessageAdminForm(forms.ModelForm):
+    class Meta:
+        model = BroadcastMessage
+        fields = "__all__"
+        widgets = {
+            "title": forms.TextInput(attrs={
+                "placeholder": "Sarlavha kiriting",
+                "style": "background:#fff;color:#111;padding:12px 14px;border:1px solid #d1d5db;border-radius:10px;width:100%;"
+            }),
+            "message": forms.Textarea(attrs={
+                "placeholder": "Xabar matnini shu yerga yozing",
+                "rows": 8,
+                "style": "background:#fff;color:#111;padding:12px 14px;border:1px solid #d1d5db;border-radius:10px;width:100%;min-height:180px;"
+            }),
+            "region": forms.TextInput(attrs={
+                "placeholder": "Masalan: Farg'ona",
+                "style": "background:#fff;color:#111;padding:12px 14px;border:1px solid #d1d5db;border-radius:10px;width:100%;"
+            }),
+            "store_code": forms.TextInput(attrs={
+                "placeholder": "Masalan: 44",
+                "style": "background:#fff;color:#111;padding:12px 14px;border:1px solid #d1d5db;border-radius:10px;width:100%;"
+            }),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if "customer" in self.fields:
+            self.fields["customer"].help_text = "Agar shu joyda mijoz tanlansa, xabar faqat shu mijozga yuboriladi."
+        if "region" in self.fields:
+            self.fields["region"].help_text = "Region bo‘yicha yuborish uchun to‘ldiring."
+        if "store_code" in self.fields:
+            self.fields["store_code"].help_text = "Store code bo‘yicha yuborish uchun to‘ldiring."
+
+@admin.register(BroadcastMessage)
+class BroadcastMessageAdmin(admin.ModelAdmin):
+    form = BroadcastMessageAdminForm
+    list_display = ("title", "status", "target_all", "target_active", "target_has_orders", "region", "store_code", "customer", "created_at", "sent_at")
+    list_filter = ("status", "target_all", "target_active", "target_has_orders", "region")
+    search_fields = ("title", "message", "region", "store_code", "customer__full_name", "customer__phone", "customer__telegram_id")
+    actions = ["send_selected_broadcasts", "retry_selected_broadcasts"]
+    autocomplete_fields = ("customer",)
+    readonly_fields = ("admin_actions_block",)
+    fields = (
+        "title",
+        "message",
+        "customer",
+        "target_all",
+        "target_active",
+        "target_has_orders",
+        "region",
+        "store_code",
+        "include_webapp_button",
+        "status",
+        "sent_at",
+        "admin_actions_block",
+    )
+
+    def send_selected_broadcasts(self, request, queryset):
+        sent = 0
+        failed = 0
+        for obj in queryset:
+            try:
+                if obj.status in ("draft", "failed", "sent"):
+                    send_broadcast_message(obj)
+                    sent += 1
+            except Exception:
+                failed += 1
+        self.message_user(request, f"Broadcast yuborildi: sent={sent}, failed={failed}")
+    send_selected_broadcasts.short_description = "Tanlangan rasilkalarni yuborish"
+
+    def retry_selected_broadcasts(self, request, queryset):
+        retried = 0
+        failed = 0
+        for obj in queryset:
+            try:
+                if hasattr(obj, "status"):
+                    obj.status = "draft"
+                    obj.save(update_fields=["status"])
+                send_broadcast_message(obj)
+                retried += 1
+            except Exception:
+                failed += 1
+        self.message_user(request, f"Broadcast qayta yuborildi: retried={retried}, failed={failed}")
+    retry_selected_broadcasts.short_description = "Tanlangan rasilkalarni qayta yuborish"
+
+
+    def formfield_for_choice_field(self, db_field, request, **kwargs):
+        return super().formfield_for_choice_field(db_field, request, **kwargs)
+
+    def get_urls(self):
+        urls = super().get_urls()
+        custom_urls = [
+            path("<int:object_id>/send-now/", self.admin_site.admin_view(self.send_now_view), name="notifications_broadcast_send_now"),
+            path("<int:object_id>/retry-send/", self.admin_site.admin_view(self.retry_send_view), name="notifications_broadcast_retry_send"),
+            path("<int:object_id>/send-test/", self.admin_site.admin_view(self.send_test_view), name="notifications_broadcast_send_test"),
+        ]
+        return custom_urls + urls
+
+    def admin_actions_block(self, obj):
+        if not obj or not obj.pk:
+            return "Avval broadcastni saqlang, keyin yuborish tugmalari chiqadi."
+        send_url = reverse("admin:notifications_broadcast_send_now", args=[obj.pk])
+        retry_url = reverse("admin:notifications_broadcast_retry_send", args=[obj.pk])
+        test_url = reverse("admin:notifications_broadcast_send_test", args=[obj.pk])
+        return format_html(
+            '<a class="button" href="{}" style="margin-right:8px;background:#16a34a;color:white;padding:8px 12px;border-radius:8px;">Hozir yuborish</a>'
+            '<a class="button" href="{}" style="margin-right:8px;background:#2563eb;color:white;padding:8px 12px;border-radius:8px;">Qayta yuborish</a>'
+            '<a class="button" href="{}" style="background:#f59e0b;color:white;padding:8px 12px;border-radius:8px;">Test yuborish</a>',
+            send_url, retry_url, test_url
+        )
+    admin_actions_block.short_description = "Broadcast boshqaruvi"
+
+    def send_now_view(self, request, object_id):
+        obj = BroadcastMessage.objects.get(pk=object_id)
+        send_broadcast_message(obj)
+        self.message_user(request, "Broadcast hozir yuborildi")
+        return redirect(f"/admin/notifications/broadcastmessage/{object_id}/change/")
+
+    def retry_send_view(self, request, object_id):
+        obj = BroadcastMessage.objects.get(pk=object_id)
+        obj.status = "draft"
+        obj.save(update_fields=["status"])
+        send_broadcast_message(obj)
+        self.message_user(request, "Broadcast qayta yuborildi")
+        return redirect(f"/admin/notifications/broadcastmessage/{object_id}/change/")
+
+    def send_test_view(self, request, object_id):
+        self.message_user(request, "Test yuborish hozircha o‘chirildi. Avval customer field modelga to‘g‘ri ulanadi.")
+        return redirect(f"/admin/notifications/broadcastmessage/{object_id}/change/")
+
+
+@admin.register(BroadcastLog)
+class BroadcastLogAdmin(admin.ModelAdmin):
+    list_display = ("broadcast", "telegram_id", "status", "sent_at")
+    list_filter = ("status", "sent_at")
+    search_fields = ("telegram_id", "error")
+
+
+from .models import DirectMessage
+from .services import send_direct_message
+
+
+@admin.register(DirectMessage)
+class DirectMessageAdmin(admin.ModelAdmin):
+    list_display = ("customer", "status", "created_at", "sent_at")
+    search_fields = ("customer__full_name", "customer__phone", "customer__telegram_id")
+
+    readonly_fields = ("sent_at",)
+
+    fields = (
+        "customer",
+        "message",
+        "include_webapp_button",
+        "status",
+        "sent_at",
+    )
+
+    def get_urls(self):
+        from django.urls import path
+        urls = super().get_urls()
+        custom = [
+            path("<int:object_id>/send/", self.admin_site.admin_view(self.send_view)),
+        ]
+        return custom + urls
+
+    def send_view(self, request, object_id):
+        from django.shortcuts import redirect
+        obj = DirectMessage.objects.get(pk=object_id)
+        send_direct_message(obj)
+        self.message_user(request, "Xabar yuborildi")
+        return redirect(f"/admin/notifications/directmessage/{object_id}/change/")

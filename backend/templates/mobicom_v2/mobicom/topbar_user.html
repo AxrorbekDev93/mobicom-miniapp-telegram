@@ -1,0 +1,16 @@
+<div class="mobi-topbar-user" x-data="{ openUserLinks: false }" x-on:keydown.escape.window="openUserLinks = false">
+    <button type="button" class="mobi-topbar-user-btn" x-on:click="openUserLinks = !openUserLinks" x-bind:aria-expanded="openUserLinks" aria-haspopup="menu" x-bind:class="{'is-open': openUserLinks}">
+        {% include "unfold/helpers/avatar.html" with user=request.user %}
+        <span class="mobi-topbar-user-text">
+            <span class="mobi-topbar-user-name">{{ user.get_full_name|default:user.get_username }}</span>
+            {% if user.email %}<span class="mobi-topbar-user-mail">{{ user.email }}</span>{% endif %}
+        </span>
+        <span class="material-symbols-outlined mobi-topbar-user-chevron">expand_more</span>
+    </button>
+    <nav class="mobi-topbar-user-menu bg-white border border-base-200 flex flex-col leading-none py-1 rounded-default shadow-lg dark:bg-base-800 dark:border-base-700" role="menu" x-cloak x-show="openUserLinks" x-transition.origin.top.right x-on:click.outside="openUserLinks = false">
+        {% include "unfold/helpers/theme_switch.html" %}
+        {% include "unfold/helpers/language_switch.html" %}
+        {% if extra_userlinks %}{{ extra_userlinks }}{% endif %}
+        {% include "unfold/helpers/account_links.html" %}
+    </nav>
+</div>

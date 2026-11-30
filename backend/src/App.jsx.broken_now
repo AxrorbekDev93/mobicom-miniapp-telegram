@@ -1,0 +1,18 @@
+import { useState } from "react";
+import Home from "./screens/Home";
+import Catalog from "./screens/Catalog";
+import Loyalty from "./screens/Loyalty";
+import Orders from "./screens/Orders";
+import Debt from "./screens/Debt";
+import Cart from "./screens/Cart";
+
+export default function App(){
+  const [tab, setTab] = useState("home");
+
+  if(tab === "home") return <Home setTab={setTab} />;
+  if(tab === "catalog") return <Catalog setTab={setTab} />;
+  if(tab === "loyalty") return <Loyalty setTab={setTab} />;
+  if(tab === "orders") return <Orders setTab={setTab} />;
+  if(tab === "cart") return <Cart setTab={setTab} />;
+  return <Debt setTab={setTab} />;
+}

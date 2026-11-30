@@ -1,0 +1,9 @@
+{% extends "admin/change_list.html" %}
+{% block content %}
+<div style="padding:16px;margin-bottom:16px;border:1px solid #cbd5e1;border-radius:8px">
+<p><strong>Bugun va keyingi 6 kun uchun mahsulotlar.</strong> Rasmlarni almashtirish uchun kerakli ro‘yxatni oching. Yangi rasm Mini App’da ham ko‘rinadi. Poster tayyorlash yoki tasdiqlash talab qilinmaydi.</p>
+<p>Qo‘lda yuboriladigan postlar qo‘lda qoladi. Yetishmagan mahsulotlar yashirincha almashtirilmaydi. Yuborish oldidan filial qoldig‘i qayta tekshiriladi.</p>
+{% if has_change_permission %}<form method="post" action="{% url 'admin:channel_posting_fill_week' %}">{% csrf_token %}<button type="submit" class="button">7 kunlik ro‘yxatni to‘ldirish</button></form>{% endif %}
+</div>
+{{ block.super }}
+{% endblock %}

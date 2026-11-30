@@ -1,0 +1,77 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<style>
+  .import-wrap{max-width:980px;margin:24px auto;padding:0 16px;}
+  .import-card{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:24px;box-shadow:0 10px 30px rgba(15,23,42,.06);}
+  .import-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:22px;}
+  .import-title{font-size:24px;font-weight:800;margin:0;color:#111827;}
+  .import-desc{margin:8px 0 0;color:#6b7280;font-size:14px;}
+  .template-btn{display:inline-flex;align-items:center;gap:8px;background:#111827;color:#fff!important;padding:10px 14px;border-radius:10px;text-decoration:none;font-weight:700;}
+  .format-box{background:#f9fafb;border:1px solid #e5e7eb;border-radius:14px;padding:16px;margin:18px 0;}
+  .format-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px;}
+  .format-table th,.format-table td{border:1px solid #e5e7eb;padding:10px;text-align:left;}
+  .format-table th{background:#f3f4f6;color:#111827;}
+  .help-list{margin:10px 0 0 18px;color:#4b5563;line-height:1.7;}
+  .form-box{margin-top:20px;border-top:1px solid #e5e7eb;padding-top:20px;}
+  .form-box p{margin-bottom:14px;}
+  .form-box label{font-weight:700;color:#111827;display:block;margin-bottom:6px;}
+  .form-box input[type="file"],.form-box input[type="date"]{padding:10px;border:1px solid #d1d5db;border-radius:10px;width:100%;max-width:420px;}
+  .actions{display:flex;gap:10px;margin-top:20px;}
+  .submit-btn{background:#ef233c;color:white;border:0;border-radius:10px;padding:11px 18px;font-weight:800;cursor:pointer;}
+  .back-btn{background:#f3f4f6;color:#111827!important;border-radius:10px;padding:11px 18px;text-decoration:none;font-weight:700;}
+</style>
+
+<div class="import-wrap">
+  <div class="import-card">
+    <div class="import-head">
+      <div>
+        <h1 class="import-title">Yangiliklarni Excel orqali import qilish</h1>
+        <p class="import-desc">SAP ID bo‘yicha mahsulotlarni ommaviy “Yangilik” sifatida qo‘shish yoki yangilash.</p>
+      </div>
+      <a class="template-btn" href="../download-template/">📄 Shablonni yuklab olish</a>
+    </div>
+
+    <div class="format-box">
+      <b>Excel formati</b>
+      <table class="format-table">
+        <thead>
+          <tr>
+            <th>sap_id</th>
+            <th>start_date</th>
+            <th>end_date</th>
+            <th>status</th>
+            <th>note</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>NB2092</td>
+            <td>2026-06-29</td>
+            <td>2026-07-10</td>
+            <td>active</td>
+            <td>Lenyes chegirma</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <ul class="help-list">
+        <li><b>Majburiy ustun:</b> sap_id</li>
+        <li><b>Status qiymatlari:</b> active, pending, expired</li>
+        <li>Sana formati: <b>YYYY-MM-DD</b></li>
+        <li>Excelda sana bo‘sh bo‘lsa, pastdagi default sanalar olinadi.</li>
+      </ul>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="form-box">
+      {% csrf_token %}
+      {{ form.as_p }}
+
+      <div class="actions">
+        <button type="submit" class="submit-btn">Import qilish</button>
+        <a href="../" class="back-btn">Orqaga</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

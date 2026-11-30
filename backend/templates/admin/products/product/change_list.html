@@ -1,0 +1,14 @@
+{% extends "admin/change_list.html" %}
+
+{% block object-tools-items %}
+    <li><a href="/catalog/">Web katalog</a></li>
+    {% if perms.products.change_product %}
+    <li><a href="{% url 'admin:products_product_configuration' %}">⚙ Konfiguratsiya</a></li>
+    {% endif %}
+    {{ block.super }}
+    <li>
+        <a href="/admin/products/product/add/" class="addlink">
+            + Mahsulot qo‘shish
+        </a>
+    </li>
+{% endblock %}

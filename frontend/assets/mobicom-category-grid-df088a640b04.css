@@ -1,0 +1,37 @@
+/* Category product layout is independent of home, search and collections. */
+.category-product-grid[data-columns="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 8px;
+  margin: 0 12px;
+  align-items: stretch;
+}
+.category-product-grid[data-columns="3"] .catalog-card {
+  border-radius: 14px;
+  height: 100%;
+}
+.category-product-grid[data-columns="3"] .image-slot {
+  aspect-ratio: 1;
+  border-radius: 14px;
+  flex-shrink: 0;
+}
+.category-product-grid[data-columns="3"] .card-copy {
+  min-height: 66px;
+  padding: 6px 8px 9px;
+  gap: 4px;
+}
+.category-product-grid[data-columns="3"] .price-block { font-size: 13px; }
+.category-product-grid[data-columns="3"] .card-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  max-width: none;
+  min-height: 28px;
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 400;
+}
+.category-product-grid[data-columns="3"] .product-status {
+  max-width: 100%;
+  font-size: 8px;
+}

@@ -1,0 +1,20 @@
+{% extends 'admin/base_site.html' %}{% load static analytics %}
+{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'smartup_analytics/analytics.css' %}">{% endblock %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Bosh sahifa</a> › <a href="{{ dashboard_url }}">Smartup analitika</a> › Smartup orderini ulash</div>{% endblock %}
+{% block content %}<div class="sa">
+<h1>Smartup orderini ulash</h1>
+<p>Faqat mijoz topilmagani sabab Smartupga yuborilmagan buyurtmalar ulanadi. Smartup izohida aynan <strong>Mini App | ORD-...</strong> bo‘lishi kerak. Customer, filial va sana tekshiriladi.</p>
+<form method="get" class="filter"><label for="search-order">Mini App orderni topish</label><input id="search-order" name="order_number" placeholder="ORD-..." value="{{ order.order_number }}"><button type="submit">Qidirish</button></form>
+{% if search_error %}<p class="errornote">{{ search_error }}</p>{% endif %}
+{% if order %}<section class="section"><h2>{{ order.order_number }}</h2><p>Mijoz: {{ order.customer.full_name }} · Telefon: {{ customer_phone|default:'Ma’lumot mavjud emas' }} · Hozirgi Smartup ID: {{ customer_smartup_id|default:'Ma’lumot mavjud emas' }}</p><p>Original Mini App summa: {{ original_evidence.source.total_amount|money:order.currency }} · Sarflangan cashback: {{ original_evidence.cashback.cashback_spent|money:order.currency }} · Provisional earned: {{ original_evidence.cashback.cashback_to_earn|money:order.currency }}</p>
+{% if original_evidence.missing %}<p class="errornote">Immutable original evidence mavjud emas. Ulash bloklanadi.</p>{% else %}
+<table><thead><tr><th>Original SKU</th><th>Mahsulot</th><th>Filial</th><th>Miqdor</th><th>Mini App narxi</th></tr></thead><tbody>{% for i in original_evidence.items %}<tr><td>{{ i.product_sap_id }}</td><td>{{ i.product_name }}</td><td>{{ i.store_code }}</td><td>{{ i.quantity }}</td><td>{{ i.final_price|unitmoney:order.currency }}</td></tr>{% endfor %}</tbody></table>
+<table><thead><tr><th>SKU</th><th>Original cashback eligibility</th><th>Provisional earned</th></tr></thead><tbody>{% for i in original_evidence.loyalty_items %}<tr><td>{{ i.product_sap_id }}</td><td>{{ i.cashback_eligible|yesno:'Ha,Yo‘q' }}</td><td>{{ i.cashback_earned|money:order.currency }}</td></tr>{% empty %}<tr><td colspan="3">Ma’lumot mavjud emas — legacy evidence tekshiruvi talab qilinadi.</td></tr>{% endfor %}</tbody></table>{% endif %}</section>{% endif %}
+{% if handoff %}<section class="section"><h2>Smartup tekshiruvi</h2><p>Deal: {{ handoff.deal_id }} · Customer ID: {{ handoff.customer_id }} · Mijoz: {{ handoff.customer_name }}</p>
+{% if handoff.status == 'LINKED' %}<p class="success">Buyurtma Connector 2 ga ulandi.</p><a href="{% url 'admin:smartup_analytics_orderchanges_detail' handoff.reconciliation_id %}">Buyurtma tafsiloti</a>
+{% elif handoff.status == 'FAILED' %}<p class="errornote">Ulanmadi: {{ handoff.error }}. Connector holati o‘zgartirilmadi.</p>
+{% elif can_confirm %}<p>Verification PASS. Manba: {{ handoff.evidence.found_in }}. Tasdiqlashda identity yana tekshiriladi.</p><form method="post">{% csrf_token %}<input type="hidden" name="action" value="confirm"><input type="hidden" name="request_id" value="{{ handoff.pk }}"><button type="submit">Ulanishni tasdiqlash</button> <a href="{{ dashboard_url }}">Bekor qilish</a></form>
+{% elif handoff.status == 'VERIFIED' %}<p>Tekshiruv muddati tugagan. Qayta tekshiring.</p>
+{% else %}<p>Tekshirilmoqda. Bir necha soniyadan keyin holatni yangilang.</p><a href="?request_id={{ handoff.pk }}">Holatni yangilash</a>{% endif %}</section>
+{% else %}<form method="post" class="filter">{% csrf_token %}<input type="hidden" name="action" value="verify">{{ form.as_p }}<button type="submit">Tekshirish</button></form>{% endif %}
+<p><a href="{{ dashboard_url }}">Buyurtma o‘zgarishlariga qaytish</a></p></div>{% endblock %}

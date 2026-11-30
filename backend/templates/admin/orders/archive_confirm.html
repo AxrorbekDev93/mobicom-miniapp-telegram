@@ -1,0 +1,16 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<p>Bu amal faqat Orders admin ro‘yxatidagi ko‘rinishni o‘zgartiradi. Buyurtma holati, Mini App tarixi, cashback balansi, 3% tarixi va checkout himoyasi saqlanadi.</p>
+<form method="post">{% csrf_token %}
+<input type="hidden" name="action" value="{{ action }}">
+<input type="hidden" name="archive_confirm" value="yes">
+{% for order in orders %}
+<p>{{ order.order_number }} — {{ order.customer }}</p>
+<input type="hidden" name="{{ action_checkbox_name }}" value="{{ order.pk }}">
+{% endfor %}
+<div style="display:flex;gap:16px;margin-top:20px;align-items:center">
+<button type="submit" style="padding:10px 16px;border:1px solid currentColor;border-radius:6px">Tasdiqlash</button>
+<a href="{% url 'admin:orders_order_changelist' %}">Bekor qilish</a>
+</div>
+</form>
+{% endblock %}

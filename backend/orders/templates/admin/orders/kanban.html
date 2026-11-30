@@ -1,0 +1,592 @@
+{% extends "admin/base_site.html" %}
+
+{% block extrastyle %}
+<style>
+  .kanban-wrap { padding: 20px 0 28px; }
+
+  .kanban-topbar {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:16px;
+    margin-bottom:16px;
+    flex-wrap:wrap;
+  }
+
+  .kanban-stats {
+    display:flex;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+
+  .kanban-stat {
+    background:#fff;
+    border:1px solid #e5e7eb;
+    border-radius:14px;
+    padding:12px 16px;
+    min-width:180px;
+  }
+
+  .kanban-stat .label {
+    font-size:12px;
+    color:#6b7280;
+    font-weight:700;
+  }
+
+  .kanban-stat .value {
+    font-size:22px;
+    font-weight:800;
+    color:#111827;
+    margin-top:4px;
+  }
+
+  .kanban-actions a {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    padding:10px 14px;
+    border-radius:12px;
+    background:#111827;
+    color:#fff !important;
+    text-decoration:none;
+    font-weight:700;
+  }
+
+  .kanban-filters {
+    background:#fff;
+    border:1px solid #e5e7eb;
+    border-radius:14px;
+    padding:14px;
+    margin-bottom:18px;
+  }
+
+  .kanban-filters form {
+    display:flex;
+    gap:12px;
+    flex-wrap:wrap;
+    align-items:end;
+  }
+
+  .kanban-field {
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    min-width:220px;
+  }
+
+  .kanban-field label {
+    font-size:12px;
+    font-weight:700;
+    color:#6b7280;
+  }
+
+  .kanban-field input,
+  .kanban-field select {
+    height:42px;
+    border:1px solid #d1d5db;
+    border-radius:12px;
+    padding:0 12px;
+    background:#fff;
+  }
+
+  .kanban-filters button,
+  .kanban-filters a {
+    height:42px;
+    padding:0 16px;
+    border-radius:12px;
+    font-weight:700;
+    text-decoration:none;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+  }
+
+  .kanban-filters button {
+    border:none;
+    background:#111827;
+    color:#fff;
+  }
+
+  .kanban-filters a {
+    background:#f3f4f6;
+    color:#111827 !important;
+  }
+
+  .kanban-board {
+    display:grid;
+    grid-template-columns:repeat(6, minmax(260px, 1fr));
+    gap:14px;
+    overflow-x:auto;
+    align-items:start;
+  }
+
+  .kanban-col {
+    background:#f8fafc;
+    border:1px solid #e5e7eb;
+    border-radius:16px;
+    min-height:220px;
+    display:flex;
+    flex-direction:column;
+  }
+
+  .kanban-col-head {
+    padding:12px 12px 10px;
+    border-bottom:1px solid #e5e7eb;
+    background:#fff;
+    border-radius:16px 16px 0 0;
+    position:relative;
+  }
+
+  .kanban-col-title {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:8px;
+    margin-bottom:6px;
+  }
+
+  .kanban-col-title h3 {
+    margin:0;
+    font-size:15px;
+  }
+
+  .kanban-badge {
+    min-width:28px;
+    height:28px;
+    padding:0 8px;
+    border-radius:999px;
+    background:#111827;
+    color:#fff;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    font-size:12px;
+    font-weight:800;
+  }
+
+  .kanban-col-sum {
+    font-size:12px;
+    color:#6b7280;
+    font-weight:700;
+  }
+
+  .kanban-avg {
+    font-size:12px;
+    color:#6b7280;
+    font-weight:700;
+    margin-top:4px;
+  }
+
+  .kanban-store-chip {
+    margin-top:6px;
+    font-size:12px;
+    font-weight:700;
+    cursor:pointer;
+    color:#111827;
+    user-select:none;
+  }
+
+  .kanban-store-dropdown {
+    position:absolute;
+    top:92px;
+    left:10px;
+    right:10px;
+    background:#fff;
+    border:1px solid #e5e7eb;
+    border-radius:12px;
+    padding:8px;
+    box-shadow:0 10px 30px rgba(0,0,0,.08);
+    z-index:10;
+  }
+
+  .hidden { display:none; }
+
+  .store-row {
+    font-size:12px;
+    padding:6px 8px;
+    border-radius:8px;
+  }
+
+  .store-row:hover {
+    background:#f3f4f6;
+  }
+
+  .kanban-cards {
+    padding:10px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+
+  .kanban-card {
+    display:block;
+    background:#fff;
+    border:1px solid #e5e7eb;
+    border-radius:14px;
+    padding:10px 10px 8px;
+    box-shadow:0 1px 2px rgba(0,0,0,.04);
+    text-decoration:none !important;
+    color:#111827 !important;
+  }
+
+  .kanban-card:hover {
+    border-color:#cbd5e1;
+    box-shadow:0 4px 12px rgba(0,0,0,.06);
+  }
+
+  .kanban-card.warning { border-left:4px solid #d97706; }
+  .kanban-card.danger { border-left:4px solid #dc2626; }
+
+  .order-no {
+    font-weight:800;
+    font-size:13px;
+    margin-bottom:4px;
+    line-height:1.3;
+  }
+
+  .order-meta-top {
+    font-size:12px;
+    color:#4b5563;
+    line-height:1.35;
+    margin-bottom:8px;
+    word-break:break-word;
+  }
+
+  .order-total {
+    margin-bottom:8px;
+    font-size:14px;
+    font-weight:800;
+    color:#111827;
+  }
+
+  .order-grid {
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:6px 10px;
+    font-size:12px;
+    color:#6b7280;
+    font-weight:700;
+  }
+
+  .order-grid .full {
+    grid-column:1 / -1;
+  }
+
+  @media (max-width: 1400px) {
+    .kanban-board {
+      grid-template-columns:repeat(3, minmax(260px, 1fr));
+    }
+  }
+
+
+
+/* ===== DARK MODE FIX ===== */
+html.dark .kanban-col {
+  background:#111827;
+  border-color:#334155;
+}
+
+html.dark .kanban-col-head {
+  background:#1e293b;
+  border-color:#334155;
+}
+
+html.dark .kanban-card {
+  background:#0f172a;
+  border-color:#334155;
+  color:#e5e7eb !important;
+}
+
+html.dark .kanban-card:hover {
+  border-color:#475569;
+  box-shadow:0 4px 14px rgba(0,0,0,.28);
+}
+
+html.dark .kanban-col-sum,
+html.dark .kanban-avg,
+html.dark .order-meta-top,
+html.dark .order-grid {
+  color:#cbd5e1;
+}
+
+html.dark .order-no,
+html.dark .order-total,
+html.dark .kanban-col-title h3 {
+  color:#f8fafc;
+}
+
+html.dark .kanban-stat {
+  background:#0f172a;
+  border-color:#334155;
+}
+
+html.dark .kanban-stat .label {
+  color:#cbd5e1;
+}
+
+html.dark .kanban-stat .value {
+  color:#f8fafc;
+}
+
+html.dark .kanban-filters {
+  background:#111827;
+  border-color:#334155;
+}
+
+html.dark .kanban-field label {
+  color:#cbd5e1;
+}
+
+html.dark .kanban-field input,
+html.dark .kanban-field select {
+  background:#0f172a;
+  border-color:#334155;
+  color:#f8fafc;
+}
+
+html.dark .kanban-filters a {
+  background:#334155;
+  color:#f8fafc !important;
+}
+
+html.dark .kanban-store-dropdown {
+  background:#0f172a;
+  border-color:#334155;
+}
+
+html.dark .store-row {
+  color:#e5e7eb;
+}
+
+html.dark .store-row:hover {
+  background:#1e293b;
+}
+
+/* ===== STATUS COLOR SYSTEM ===== */
+.kanban-col.status-new .kanban-col-head {
+  background: linear-gradient(180deg, rgba(59,130,246,.10) 0%, rgba(59,130,246,.04) 100%);
+}
+.kanban-col.status-confirmed .kanban-col-head {
+  background: linear-gradient(180deg, rgba(34,197,94,.10) 0%, rgba(34,197,94,.04) 100%);
+}
+.kanban-col.status-processing .kanban-col-head {
+  background: linear-gradient(180deg, rgba(245,158,11,.12) 0%, rgba(245,158,11,.04) 100%);
+}
+.kanban-col.status-shipped .kanban-col-head {
+  background: linear-gradient(180deg, rgba(168,85,247,.12) 0%, rgba(168,85,247,.04) 100%);
+}
+.kanban-col.status-completed .kanban-col-head {
+  background: linear-gradient(180deg, rgba(16,185,129,.12) 0%, rgba(16,185,129,.04) 100%);
+}
+.kanban-col.status-cancelled .kanban-col-head {
+  background: linear-gradient(180deg, rgba(239,68,68,.12) 0%, rgba(239,68,68,.04) 100%);
+}
+
+.kanban-col.status-new { border-color: rgba(59,130,246,.28); }
+.kanban-col.status-confirmed { border-color: rgba(34,197,94,.28); }
+.kanban-col.status-processing { border-color: rgba(245,158,11,.30); }
+.kanban-col.status-shipped { border-color: rgba(168,85,247,.30); }
+.kanban-col.status-completed { border-color: rgba(16,185,129,.30); }
+.kanban-col.status-cancelled { border-color: rgba(239,68,68,.30); }
+
+.kanban-col.status-new .kanban-badge { background:#2563eb; }
+.kanban-col.status-confirmed .kanban-badge { background:#16a34a; }
+.kanban-col.status-processing .kanban-badge { background:#d97706; }
+.kanban-col.status-shipped .kanban-badge { background:#7c3aed; }
+.kanban-col.status-completed .kanban-badge { background:#059669; }
+.kanban-col.status-cancelled .kanban-badge { background:#dc2626; }
+
+.kanban-col.status-new .kanban-col-title h3 { color:#2563eb; }
+.kanban-col.status-confirmed .kanban-col-title h3 { color:#16a34a; }
+.kanban-col.status-processing .kanban-col-title h3 { color:#b45309; }
+.kanban-col.status-shipped .kanban-col-title h3 { color:#7c3aed; }
+.kanban-col.status-completed .kanban-col-title h3 { color:#059669; }
+.kanban-col.status-cancelled .kanban-col-title h3 { color:#dc2626; }
+
+html.dark .kanban-col.status-new .kanban-col-head {
+  background: linear-gradient(180deg, rgba(37,99,235,.18) 0%, rgba(37,99,235,.07) 100%);
+}
+html.dark .kanban-col.status-confirmed .kanban-col-head {
+  background: linear-gradient(180deg, rgba(22,163,74,.18) 0%, rgba(22,163,74,.07) 100%);
+}
+html.dark .kanban-col.status-processing .kanban-col-head {
+  background: linear-gradient(180deg, rgba(217,119,6,.20) 0%, rgba(217,119,6,.07) 100%);
+}
+html.dark .kanban-col.status-shipped .kanban-col-head {
+  background: linear-gradient(180deg, rgba(124,58,237,.20) 0%, rgba(124,58,237,.07) 100%);
+}
+html.dark .kanban-col.status-completed .kanban-col-head {
+  background: linear-gradient(180deg, rgba(5,150,105,.20) 0%, rgba(5,150,105,.07) 100%);
+}
+html.dark .kanban-col.status-cancelled .kanban-col-head {
+  background: linear-gradient(180deg, rgba(220,38,38,.20) 0%, rgba(220,38,38,.07) 100%);
+}
+
+html.dark .kanban-col.status-new .kanban-col-title h3 { color:#93c5fd; }
+html.dark .kanban-col.status-confirmed .kanban-col-title h3 { color:#86efac; }
+html.dark .kanban-col.status-processing .kanban-col-title h3 { color:#fcd34d; }
+html.dark .kanban-col.status-shipped .kanban-col-title h3 { color:#c4b5fd; }
+html.dark .kanban-col.status-completed .kanban-col-title h3 { color:#6ee7b7; }
+html.dark .kanban-col.status-cancelled .kanban-col-title h3 { color:#fca5a5; }
+
+html.dark .kanban-col.status-new { border-color: rgba(59,130,246,.35); }
+html.dark .kanban-col.status-confirmed { border-color: rgba(34,197,94,.35); }
+html.dark .kanban-col.status-processing { border-color: rgba(245,158,11,.35); }
+html.dark .kanban-col.status-shipped { border-color: rgba(168,85,247,.35); }
+html.dark .kanban-col.status-completed { border-color: rgba(16,185,129,.35); }
+html.dark .kanban-col.status-cancelled { border-color: rgba(239,68,68,.35); }
+
+
+/* === 2026-11-24: same status colours as the orders list / dashboard (orders/admin.py ORDER_STATUS_COLORS) === */
+.kanban-col.status-new{border-color:color-mix(in srgb,#2a78d6 35%,transparent)}
+.kanban-col.status-new .kanban-col-head{background:linear-gradient(180deg,color-mix(in srgb,#2a78d6 14%,transparent) 0%,color-mix(in srgb,#2a78d6 4%,transparent) 100%)}
+.kanban-col.status-new .kanban-badge{background:#2a78d6}
+.kanban-col.status-new .kanban-col-title h3{color:color-mix(in srgb,#2a78d6 72%,#000)}
+.kanban-col.status-confirmed{border-color:color-mix(in srgb,#70e000 35%,transparent)}
+.kanban-col.status-confirmed .kanban-col-head{background:linear-gradient(180deg,color-mix(in srgb,#70e000 14%,transparent) 0%,color-mix(in srgb,#70e000 4%,transparent) 100%)}
+.kanban-col.status-confirmed .kanban-badge{background:#70e000}
+.kanban-col.status-confirmed .kanban-col-title h3{color:#3d7a00}
+.kanban-col.status-processing{border-color:color-mix(in srgb,#e87ba4 35%,transparent)}
+.kanban-col.status-processing .kanban-col-head{background:linear-gradient(180deg,color-mix(in srgb,#e87ba4 14%,transparent) 0%,color-mix(in srgb,#e87ba4 4%,transparent) 100%)}
+.kanban-col.status-processing .kanban-badge{background:#e87ba4}
+.kanban-col.status-processing .kanban-col-title h3{color:color-mix(in srgb,#e87ba4 72%,#000)}
+.kanban-col.status-shipped{border-color:color-mix(in srgb,#eda100 35%,transparent)}
+.kanban-col.status-shipped .kanban-col-head{background:linear-gradient(180deg,color-mix(in srgb,#eda100 14%,transparent) 0%,color-mix(in srgb,#eda100 4%,transparent) 100%)}
+.kanban-col.status-shipped .kanban-badge{background:#eda100}
+.kanban-col.status-shipped .kanban-col-title h3{color:color-mix(in srgb,#eda100 72%,#000)}
+.kanban-col.status-completed{border-color:color-mix(in srgb,#008300 35%,transparent)}
+.kanban-col.status-completed .kanban-col-head{background:linear-gradient(180deg,color-mix(in srgb,#008300 14%,transparent) 0%,color-mix(in srgb,#008300 4%,transparent) 100%)}
+.kanban-col.status-completed .kanban-badge{background:#008300}
+.kanban-col.status-completed .kanban-col-title h3{color:color-mix(in srgb,#008300 72%,#000)}
+.kanban-col.status-cancelled{border-color:color-mix(in srgb,#e34948 35%,transparent)}
+.kanban-col.status-cancelled .kanban-col-head{background:linear-gradient(180deg,color-mix(in srgb,#e34948 14%,transparent) 0%,color-mix(in srgb,#e34948 4%,transparent) 100%)}
+.kanban-col.status-cancelled .kanban-badge{background:#e34948}
+.kanban-col.status-cancelled .kanban-col-title h3{color:color-mix(in srgb,#e34948 72%,#000)}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="kanban-wrap">
+  <div class="kanban-topbar">
+    <div class="kanban-stats">
+      <div class="kanban-stat">
+        <div class="label">Jami buyurtmalar</div>
+        <div class="value">{{ total_orders }}</div>
+      </div>
+      <div class="kanban-stat">
+        <div class="label">Jami summa</div>
+        <div class="value">{{ total_amount_display }}</div>
+      </div>
+    </div>
+
+    <div class="kanban-actions">
+      <a href="/admin/orders/order/">Oddiy ro'yxatga qaytish</a>
+    </div>
+  </div>
+
+  <div class="kanban-filters">
+    {% if filter_form.errors %}<div role="alert" style="color:#b91c1c;margin-bottom:12px;">{{ filter_form.errors }}</div>{% endif %}
+    {% url 'admin:orders_order_kanban_export' as kanban_export_url %}
+    <form method="get">
+      <div class="kanban-field">
+        <label for="kanban-q">Qidiruv</label>
+        <input type="text" id="kanban-q" name="q" maxlength="200" value="{{ current_q }}" placeholder="Order number / mijoz / SAP / telefon">
+      </div>
+
+      <div class="kanban-field">
+        <label for="kanban-store">Do'kon</label>
+        <select id="kanban-store" name="store">
+          <option value="">Barchasi</option>
+          {% for row in store_choices %}
+            <option value="{{ row.store_code }}" {% if current_store == row.store_code %}selected{% endif %}>
+              {{ row.store_name }} ({{ row.store_code }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="kanban-field" style="min-width:165px;">
+        <label for="kanban-start">Qachondan</label>
+        <input type="date" id="kanban-start" name="start" value="{{ current_start }}">
+      </div>
+      <div class="kanban-field" style="min-width:165px;">
+        <label for="kanban-end">Qachongacha</label>
+        <input type="date" id="kanban-end" name="end" value="{{ current_end }}">
+      </div>
+      <div class="kanban-field">
+        <label for="kanban-layout">Excel ko‘rinishi</label>
+        <select id="kanban-layout" name="layout">
+          <option value="single" {% if current_layout == 'single' %}selected{% endif %}>Barcha buyurtmalar — bitta varaq</option>
+          <option value="stores" {% if current_layout == 'stores' %}selected{% endif %}>Umumiy + do‘konlar alohida varaqlarda</option>
+        </select>
+      </div>
+      <button type="submit">Filterlash</button>
+      <button type="submit" formaction="{{ kanban_export_url|default:'/admin/orders/order/kanban/export/' }}" style="background:#047857;">Excel yuklab olish</button>
+      <a href="/admin/orders/order/kanban/">Tozalash</a>
+    </form>
+    <p style="margin-top:10px;font-size:12px;color:#64748b;">Sanalar buyurtma yaratilgan kun bo‘yicha (Toshkent vaqti). Excelda yuklab olingan paytdagi joriy holat ko‘rsatiladi. Sana tanlanmasa — barcha davr.</p>
+  </div>
+
+  <div class="kanban-board">
+    {% for col in columns %}
+      <div class="kanban-col status-{{ col.key }}">
+        <div class="kanban-col-head">
+          <div class="kanban-col-title">
+            <h3>{{ col.label }}</h3>
+            <span class="kanban-badge">{{ col.count }}</span>
+          </div>
+
+          <div class="kanban-col-sum">{{ col.total_amount_display }}</div>
+          <div class="kanban-avg">⏱ {{ col.avg_age }}</div>
+
+          <div class="kanban-store-chip" onclick="toggleStore('{{ col.key }}')">
+            🏪 {{ col.store_breakdown|length }} do'kon ▾
+          </div>
+
+          <div id="store-{{ col.key }}" class="kanban-store-dropdown hidden">
+            {% for s in col.store_breakdown %}
+              <div class="store-row">
+                {{ s.store_name }} — {{ s.count }} ta
+              </div>
+            {% empty %}
+              <div class="store-row">Ma'lumot yo'q</div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="kanban-cards">
+          {% for card in col.cards %}
+            <a href="{{ card.admin_change_url }}" class="kanban-card {{ card.age_level }}">
+              <div class="order-no">{{ card.order_number }}</div>
+
+              <div class="order-meta-top">
+                <strong>{{ card.customer_name }}</strong> / {{ card.customer_code }} / {{ card.store_code }}
+              </div>
+
+              <div class="order-total">{{ card.total_amount_display }}</div>
+
+              <div class="order-grid">
+                <div>Qty: {{ card.total_qty }}</div>
+                <div>{{ card.created_at_display }}</div>
+                <div class="full">Kutilmoqda: {{ card.waiting_text }}</div>
+              </div>
+            </a>
+          {% empty %}
+            <div class="kanban-card">
+              <div class="order-meta-top">Buyurtma yo'q</div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<script>
+  function toggleStore(key) {
+    const el = document.getElementById("store-" + key);
+    if (!el) return;
+    el.classList.toggle("hidden");
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "admin/change_list.html" %}
+{% block object-tools-items %}
+  <li><a href="{% url 'admin:new_arrivals_home_display' %}">Bosh ekran sozlamalari</a></li>
+  <li>
+    <a href="import-excel/" class="addlink">Excel import</a>
+  </li>
+  {{ block.super }}
+{% endblock %}
+
+{% block extrahead %}
+  {{ block.super }}
+  {% if action_form %}
+  <style>
+    #newarrival-delete-tools { display: inline-flex; align-items: center; white-space: nowrap; padding: 0 6px; }
+    #newarrival-delete-tools[hidden] { display: none; }
+    #newarrival-delete-tools .button {
+      background: var(--delete-button-bg, #ba2121);
+      color: var(--button-fg, #fff);
+      border: 0;
+      border-radius: 4px;
+      padding: 6px 12px;
+      cursor: pointer;
+      margin-right: 10px;
+    }
+    #newarrival-delete-tools .button:disabled { opacity: .45; cursor: not-allowed; }
+  </style>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const form = document.getElementById('changelist-form');
+      const tools = document.getElementById('newarrival-delete-tools');
+      if (!form || !tools) return;
+      const action = form.querySelector('select[name="action"]');
+      const submit = form.querySelector('button[name="index"]');
+      if (!action || !submit || !action.querySelector('option[value="delete_selected"]')) return;
+      const button = document.getElementById('newarrival-delete-button');
+      const counter = document.getElementById('newarrival-delete-count');
+      function update() {
+        const selected = form.querySelectorAll('input.action-select:checked').length;
+        const across = Array.from(form.querySelectorAll('input[name="select_across"]'))
+          .some(function (input) { return input.value === '1'; });
+        const count = selected && across ? Number(tools.dataset.total) : selected;
+        button.disabled = !selected;
+        counter.textContent = count + ' ta tanlandi';
+      }
+      // Read Django's selection after its own checkbox/shift/select-across handlers.
+      function scheduleUpdate() { queueMicrotask(update); }
+      form.addEventListener('change', scheduleUpdate);
+      form.addEventListener('click', scheduleUpdate);
+      window.addEventListener('pageshow', scheduleUpdate);
+      button.addEventListener('click', function () {
+        update();
+        if (button.disabled) return;
+        action.value = 'delete_selected';
+        // Native action submit retains select_across, filters, CSRF and confirmation.
+        // Never set the confirmation's "post=yes" field here.
+        submit.click();
+      });
+      // Reuse the theme's own action bar (including Unfold's fixed bottom panel).
+      submit.insertAdjacentElement('afterend', tools);
+      tools.hidden = false;
+      update();
+    });
+  </script>
+  {% endif %}
+{% endblock %}
+
+{% block result_list %}
+  {{ block.super }}
+  {% for value, label in action_form.fields.action.choices %}
+  {% if value == "delete_selected" %}
+  <div id="newarrival-delete-tools" data-total="{{ cl.result_count|stringformat:'d' }}" hidden>
+    <button type="button" class="button" id="newarrival-delete-button" disabled>O'chirish</button>
+    <span id="newarrival-delete-count" aria-live="polite">0 ta tanlandi</span>
+  </div>
+  {% endif %}
+  {% endfor %}
+{% endblock %}

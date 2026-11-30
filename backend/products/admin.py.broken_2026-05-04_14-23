@@ -1,0 +1,257 @@
+from django.contrib import admin, messages
+from django.core.files.base import ContentFile
+from django.http import HttpResponseRedirect
+from django.template.response import TemplateResponse
+from django.urls import path, reverse
+from django.utils.html import format_html
+from pathlib import Path
+import os
+import zipfile
+
+from .forms import BulkProductImageImportForm
+from .models import Category, Product, ProductImageProxy, HomeHeroBanner
+from stores.models import ProductStock
+
+
+class ProductStockInline(admin.TabularInline):
+    model = ProductStock
+    extra = 0
+    fields = ("store", "quantity", "updated_at")
+    readonly_fields = ("updated_at",)
+    raw_id_fields = ("store",)
+
+
+@admin.register(Category)
+class CategoryAdmin(admin.ModelAdmin):
+    list_display = ("id", "name", "slug", "image", "sort_order", "is_active")
+    list_filter = ("is_active",)
+    search_fields = ("name", "slug")
+    prepopulated_fields = {"slug": ("name",)}
+
+
+@admin.register(Product)
+class ProductAdmin(admin.ModelAdmin):
+    fieldsets = (
+        ("Asosiy ma'lumotlar", {'fields': ('category', 'sap_id', 'name', 'description')}),
+        ("Media", {'fields': ('image', 'image_url')}),
+        ("Narxlar", {'fields': ('price_tashkent',)}),
+        ("Holat va tartib", {'fields': ('is_active', 'sort_order')}),
+        ("Qo‘shimcha maydonlar", {'fields': ('price_navoiy', 'price_viloyat', 'stock_local', 'stock_tashkent')}),
+    )
+    readonly_fields = ('created_at', 'updated_at')
+    save_on_top = True
+    change_form_template = "admin/products/product/change_form.html"
+    list_display = (
+        "id",
+        "name",
+        "sap_id",
+        "category",
+        "price_tashkent",
+        "price_navoiy",
+        "price_viloyat",
+        "is_active",
+        "miniapp_link_button",
+    )
+    list_filter = ("is_active", "category")
+    search_fields = ("name", "sap_id")
+    ordering = ("id",)
+    inlines = [ProductStockInline]
+
+    def miniapp_link_button(self, obj):
+        return format_html(
+            '<button type="button" class="button copy-miniapp-link" data-link="https://t.me/Mobicomorder_bot/shop?startapp=product_{}">🔗 Link olish</button>',
+            obj.sap_id
+        )
+    miniapp_link_button.short_description = "Mini App link"
+
+    class Media:
+        js = ("admin/products_copy_link.js",)
+
+
+@admin.register(ProductImageProxy)
+class ProductImageProxyAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "name",
+        "sap_id",
+        "has_image_badge",
+        "preview_thumb",
+        "updated_at",
+    )
+    search_fields = ("name", "sap_id")
+    ordering = ("id",)
+    list_filter = ("is_active", "category")
+    fields = (
+        "name",
+        "sap_id",
+        "current_image_preview",
+        "image",
+        "image_url",
+        "updated_at",
+    )
+    readonly_fields = (
+        "name",
+        "sap_id",
+        "current_image_preview",
+        "updated_at",
+    )
+    change_list_template = "admin/products/productimageproxy/change_list.html"
+
+    def get_urls(self):
+        urls = super().get_urls()
+        custom_urls = [
+            path(
+                "bulk-import/",
+                self.admin_site.admin_view(self.bulk_import_view),
+                name="products_productimageproxy_bulk_import",
+            ),
+        ]
+        return custom_urls + urls
+
+    def bulk_import_view(self, request):
+        if not self.has_change_permission(request):
+            self.message_user(request, "Sizda bu amal uchun ruxsat yo‘q.", level=messages.ERROR)
+            changelist_url = reverse("admin:products_productimageproxy_changelist")
+            return HttpResponseRedirect(changelist_url)
+
+        result = None
+
+        if request.method == "POST":
+            form = BulkProductImageImportForm(request.POST, request.FILES)
+            if form.is_valid():
+                zip_file = form.cleaned_data["zip_file"]
+                replace_existing = form.cleaned_data["replace_existing"]
+
+                allowed_exts = {".jpg", ".jpeg", ".png", ".webp"}
+                total_files = 0
+                success_count = 0
+                skipped_existing = 0
+                not_found = []
+                invalid_files = []
+                updated_items = []
+
+                try:
+                    with zipfile.ZipFile(zip_file) as zf:
+                        for member in zf.infolist():
+                            if member.is_dir():
+                                continue
+
+                            filename = Path(member.filename).name
+                            if not filename or filename.startswith("."):
+                                continue
+
+                            ext = Path(filename).suffix.lower()
+                            if ext not in allowed_exts:
+                                invalid_files.append(filename)
+                                continue
+
+                            sap_id = Path(filename).stem.strip()
+                            if not sap_id:
+                                invalid_files.append(filename)
+                                continue
+
+                            total_files += 1
+                            product = Product.objects.filter(sap_id__iexact=sap_id).first()
+                            if not product:
+                                not_found.append(sap_id)
+                                continue
+
+                            if product.image and not replace_existing:
+                                skipped_existing += 1
+                                continue
+
+                            with zf.open(member) as f:
+                                content = f.read()
+
+                            if not content:
+                                invalid_files.append(filename)
+                                continue
+
+                            safe_name = f"{product.sap_id}{ext}"
+                            product.image.save(safe_name, ContentFile(content), save=False)
+                            product.save(update_fields=["image", "updated_at"])
+                            success_count += 1
+                            updated_items.append(product.sap_id)
+
+                    result = {
+                        "total_files": total_files,
+                        "success_count": success_count,
+                        "skipped_existing": skipped_existing,
+                        "not_found": not_found,
+                        "invalid_files": invalid_files,
+                        "updated_items": updated_items[:100],
+                    }
+
+                    self.message_user(
+                        request,
+                        f"Import tugadi. Jami: {total_files}, Yuklandi: {success_count}, "
+                        f"Skip: {skipped_existing}, Topilmadi: {len(not_found)}, "
+                        f"Format/xato: {len(invalid_files)}",
+                        level=messages.SUCCESS if success_count else messages.WARNING
+                    )
+                except zipfile.BadZipFile:
+                    self.message_user(request, "ZIP fayl noto‘g‘ri yoki ochilmadi.", level=messages.ERROR)
+                except Exception as e:
+                    self.message_user(request, f"Importda xatolik: {e}", level=messages.ERROR)
+        else:
+            form = BulkProductImageImportForm()
+
+        context = dict(
+            self.admin_site.each_context(request),
+            opts=self.model._meta,
+            title="Bulk image import by SAP ID",
+            form=form,
+            result=result,
+            changelist_url=reverse("admin:products_productimageproxy_changelist"),
+        )
+        return TemplateResponse(
+            request,
+            "admin/products/productimageproxy/bulk_import.html",
+            context,
+        )
+
+    def has_image_badge(self, obj):
+        if obj.image:
+            return format_html('<span style="color:#22c55e;font-weight:700;">Rasm bor</span>')
+        if obj.image_url:
+            return format_html('<span style="color:#eab308;font-weight:700;">Link bor</span>')
+        return format_html('<span style="color:#ef4444;font-weight:700;">Rasm yo‘q</span>')
+    has_image_badge.short_description = "Image status"
+
+    def preview_thumb(self, obj):
+        if obj.image:
+            return format_html(
+                '<img src="{}" style="height:48px;width:48px;object-fit:cover;border-radius:8px;" />',
+                obj.image.url,
+            )
+        return "-"
+    preview_thumb.short_description = "Preview"
+
+    def current_image_preview(self, obj):
+        if obj.image:
+            return format_html(
+                '<div><img src="{}" style="max-height:180px;max-width:180px;object-fit:contain;border-radius:10px;border:1px solid #333;padding:6px;" /></div>',
+                obj.image.url,
+            )
+        if obj.image_url:
+            return format_html(
+                '<div><img src="{}" style="max-height:180px;max-width:180px;object-fit:contain;border-radius:10px;border:1px solid #333;padding:6px;" /></div>',
+                obj.image_url,
+            )
+        return "Rasm yuklanmagan"
+    current_image_preview.short_description = "Current image"
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("category")
+
+
+@admin.register(HomeHeroBanner)
+class HomeHeroBannerAdmin(admin.ModelAdmin):
+    list_display = ("id", "title", "is_active", "order", "updated_at")
+    list_editable = ("is_active", "order")
+    search_fields = ("title", "subtitle")
+
+    fieldsets = (
+        ("Asosiy", {"fields": ("title", "subtitle", "is_active", "order")}),
+        ("Media", {"fields": ("image", "mobile_image")}),
+    )

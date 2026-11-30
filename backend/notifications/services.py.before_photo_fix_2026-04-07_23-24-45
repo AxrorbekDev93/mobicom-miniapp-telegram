@@ -1,0 +1,650 @@
+from customers.models import Customer
+from .models import BroadcastMessage, BroadcastLog
+import logging
+from .models import SaleGroup
+from openpyxl import Workbook
+from tempfile import NamedTemporaryFile
+from pathlib import Path
+import requests
+from django.utils import timezone
+from django.conf import settings
+
+
+def send_telegram_message(chat_id: str, text: str, topic_id: str = ""):
+    token = settings.TELEGRAM_BOT_TOKEN
+    if not token:
+        return {"ok": False, "error": "TELEGRAM_BOT_TOKEN is empty"}
+
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+
+    payload = {
+        "chat_id": chat_id,
+        "text": text,
+        "parse_mode": "HTML",
+    }
+
+    if topic_id:
+        try:
+            payload["message_thread_id"] = int(topic_id)
+        except ValueError:
+            pass
+
+    try:
+        response = requests.post(url, json=payload, timeout=10)
+        return response.json()
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+
+def build_company_order_message(order):
+    customer = order.customer
+    lines = [
+        "🛒 <b>Yangi buyurtma</b>",
+        f"Buyurtma: <b>{order.order_number}</b>",
+        f"Do'kon: <b>{customer.store_name}</b>",
+        f"SAP ID: <b>{customer.sap_id}</b>",
+        f"Telefon: <b>{customer.phone}</b>",
+        f"Viloyat: <b>{customer.region}</b>",
+        f"Jami soni: <b>{order.total_qty}</b>",
+        f"Jami summa: <b>{order.total_amount}</b>",
+        "",
+        "<b>Mahsulotlar:</b>",
+    ]
+
+    for item in order.items.all():
+        lines.append(
+            f"• {item.product_name} | {item.quantity} dona | {item.source_type} | {item.final_price}"
+        )
+
+    return "\n".join(lines)
+
+
+def build_customer_order_created_message(order):
+    return (
+        f"✅ Buyurtmangiz qabul qilindi.\n"
+        f"Buyurtma raqami: {order.order_number}\n"
+        f"Jami mahsulot: {order.total_qty}\n"
+        f"Jami summa: {order.total_amount}\n"
+        f"Holati: {order.status}"
+    )
+
+
+def build_customer_status_message(order):
+    status_map = {
+        "new": "Yangi",
+        "confirmed": "Tasdiqlandi",
+        "processing": "Tayyorlanmoqda",
+        "shipped": "Jo'natildi",
+        "completed": "Yakunlandi",
+        "cancelled": "Bekor qilindi",
+    }
+
+    human_status = status_map.get(order.status, order.status)
+
+    return (
+        f"📦 Buyurtma holati yangilandi.\n"
+        f"Buyurtma raqami: {order.order_number}\n"
+        f"Yangi holat: {human_status}"
+    )
+
+
+def notify_company_new_order(order):
+    chat_id = settings.COMPANY_TELEGRAM_CHAT_ID
+    topic_id = settings.COMPANY_TELEGRAM_TOPIC_ID
+    if not chat_id:
+        return {"ok": False, "error": "COMPANY_TELEGRAM_CHAT_ID is empty"}
+
+    text = build_company_order_message(order)
+    return send_telegram_message(chat_id=chat_id, text=text, topic_id=topic_id)
+
+
+def notify_customer_order_created(order):
+    telegram_id = str(order.customer.telegram_id)
+    text = build_customer_order_created_message(order)
+    return send_telegram_message(chat_id=telegram_id, text=text)
+
+
+def notify_customer_order_status(order):
+    telegram_id = str(order.customer.telegram_id)
+    text = build_customer_status_message(order)
+    return send_telegram_message(chat_id=telegram_id, text=text)
+
+
+
+def get_sale_group_for_order(order):
+    store_code = ""
+    try:
+        first_item = order.items.first()
+        if first_item:
+            store_code = str(first_item.store_code or "").strip()
+    except Exception:
+        store_code = ""
+
+    if not store_code:
+        return None
+
+    try:
+        return SaleGroup.objects.select_related("store").get(
+            store__store_code=store_code,
+            is_active=True,
+        )
+    except SaleGroup.DoesNotExist:
+        return None
+
+
+def build_order_excel(order):
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Order"
+
+    headers = [
+        "Order Number",
+        "Created At",
+        "Status",
+        "Customer",
+        "Phone",
+        "Store",
+        "SAP ID",
+        "Product Name",
+        "Source Type",
+        "Quantity",
+        "Price Type",
+    ]
+    ws.append(headers)
+
+    customer_name = getattr(order.customer, "store_name", "") or getattr(order.customer, "name", "")
+    customer_phone = getattr(order.customer, "phone", "")
+
+    for item in order.items.all():
+        ws.append([
+            order.order_number,
+            str(order.created_at),
+            order.status,
+            customer_name,
+            customer_phone,
+            item.store_name,
+            item.product_sap_id,
+            item.product_name,
+            item.source_type,
+            item.quantity,
+            item.price_type,
+        ])
+
+    for col in ws.columns:
+        max_len = 0
+        col_letter = col[0].column_letter
+        for cell in col:
+            value = "" if cell.value is None else str(cell.value)
+            if len(value) > max_len:
+                max_len = len(value)
+        ws.column_dimensions[col_letter].width = min(max_len + 2, 40)
+
+    tmp = NamedTemporaryFile(delete=False, suffix=".xlsx")
+    wb.save(tmp.name)
+    tmp.close()
+    return tmp.name
+
+
+def build_customer_order_text(order):
+    lines = ["Siz quyidagi mahsulotlarni buyurtma qildingiz:", ""]
+    for item in order.items.all():
+        lines.append(f"- {item.product_name} — {item.quantity} dona")
+
+    lines.append("")
+    lines.append(f"Buyurtma raqami: {order.order_number}")
+    return "\n".join(lines)
+
+
+
+logger = logging.getLogger(__name__)
+
+
+def _get_bot_token():
+    return getattr(settings, "TELEGRAM_BOT_TOKEN", "") or ""
+
+
+def _send_telegram_message(chat_id: str, text: str, message_thread_id: str = ""):
+    token = _get_bot_token()
+    if not token:
+        logger.warning("TELEGRAM_BOT_TOKEN topilmadi")
+        return False
+
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    payload = {
+        "chat_id": str(chat_id),
+        "text": text,
+    }
+    if message_thread_id:
+        payload["message_thread_id"] = int(message_thread_id)
+
+    try:
+        resp = requests.post(url, json=payload, timeout=20)
+        logger.info("sendMessage status=%s body=%s", resp.status_code, resp.text)
+        return resp.ok
+    except Exception as e:
+        logger.exception("Telegram sendMessage error: %s", e)
+        return False
+
+
+def _send_telegram_document(chat_id: str, file_path: str, caption: str = "", message_thread_id: str = ""):
+    token = _get_bot_token()
+    if not token:
+        logger.warning("TELEGRAM_BOT_TOKEN topilmadi")
+        return False
+
+    url = f"https://api.telegram.org/bot{token}/sendDocument"
+
+    data = {
+        "chat_id": str(chat_id),
+    }
+    if caption:
+        data["caption"] = caption
+    if message_thread_id:
+        data["message_thread_id"] = int(message_thread_id)
+
+    try:
+        with open(file_path, "rb") as f:
+            files = {"document": f}
+            resp = requests.post(url, data=data, files=files, timeout=60)
+        logger.info("sendDocument status=%s body=%s", resp.status_code, resp.text)
+        return resp.ok
+    except Exception as e:
+        logger.exception("Telegram sendDocument error: %s", e)
+        return False
+
+
+
+
+def _send_telegram_photo(chat_id, image_path, caption="", message_thread_id=None, reply_markup=None):
+    if not TELEGRAM_BOT_TOKEN or not chat_id or not image_path:
+        return False
+
+    url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendPhoto"
+    data = {"chat_id": chat_id, "caption": caption or ""}
+
+    if message_thread_id:
+        data["message_thread_id"] = message_thread_id
+
+    if reply_markup:
+        data["reply_markup"] = json.dumps(reply_markup)
+
+    try:
+        with open(image_path, "rb") as f:
+            response = requests.post(url, data=data, files={"photo": f}, timeout=30)
+        return response.ok
+    except Exception:
+        logger.exception("Telegram photo yuborishda xatolik")
+        return False
+
+
+def _send_telegram_photo_or_message(image_path=None, *, chat_id=None, text="", message_thread_id=None, reply_markup=None):
+    if image_path:
+        return _send_telegram_photo(
+            chat_id=chat_id,
+            image_path=image_path,
+            caption=text,
+            message_thread_id=message_thread_id,
+            reply_markup=reply_markup,
+        )
+    return _send_telegram_message(
+        chat_id=chat_id,
+        text=text,
+        message_thread_id=message_thread_id,
+        reply_markup=reply_markup,
+    )
+
+def notify_sale_group_order_status(order):
+    sale_group = get_sale_group_for_order(order)
+    if not sale_group:
+        logger.warning("SaleGroup topilmadi order=%s", getattr(order, "order_number", ""))
+        return False
+
+    if not sale_group.is_active:
+        logger.warning("SaleGroup inactive order=%s", getattr(order, "order_number", ""))
+        return False
+
+    topic_id = sale_group.get_topic_id_for_status(order.status)
+    excel_path = build_order_excel(order)
+
+    caption = f"Buyurtma: {order.order_number}\nStatus: {order.status}"
+    ok = _send_telegram_document(
+        chat_id=sale_group.group_id,
+        file_path=excel_path,
+        caption=caption,
+        message_thread_id=topic_id,
+    )
+
+    try:
+        Path(excel_path).unlink(missing_ok=True)
+    except Exception:
+        pass
+
+    return ok
+
+import json
+import requests
+from django.conf import settings
+
+STATUS_LABELS = {
+    "new": "Yangi",
+    "confirmed": "Tasdiqlandi",
+    "processing": "Yig'ilmoqda",
+    "shipped": "Yetkazishda",
+    "completed": "Yakunlandi",
+    "cancelled": "Bekor qilindi",
+}
+
+STATUS_BUTTONS = [
+    ("✅ Tasdiqlash", "confirmed"),
+    ("📦 Yig'ilmoqda", "processing"),
+    ("🚚 Yetkazishda", "shipped"),
+    ("✔️ Yakunlandi", "completed"),
+    ("❌ Bekor qilish", "cancelled"),
+]
+
+
+def _get_bot_token():
+    return getattr(settings, "TELEGRAM_BOT_TOKEN", "") or ""
+
+
+def _build_order_status_keyboard(order):
+    current_status = getattr(order, "status", "") or ""
+    order_number = getattr(order, "order_number", "")
+
+    transitions = {
+        "new": [
+            ("✅ Tasdiqlash", "confirmed"),
+            ("❌ Bekor qilish", "cancelled"),
+        ],
+        "confirmed": [
+            ("📦 Yig\'ilmoqda", "processing"),
+        ],
+        "processing": [
+            ("🚚 Yetkazishda", "shipped"),
+        ],
+        "shipped": [
+            ("✅ Yakunlandi", "completed"),
+        ],
+        "completed": [],
+        "cancelled": [],
+    }
+
+    rows = []
+    for label, next_status in transitions.get(current_status, []):
+        rows.append([{
+            "text": label,
+            "callback_data": f"ordstatus|{order_number}|{next_status}",
+        }])
+
+    if not rows:
+        return None
+
+    return {"inline_keyboard": rows}
+
+def _answer_callback_query(callback_query_id: str, text: str = ""):
+    token = _get_bot_token()
+    if not token:
+        return False
+    url = f"https://api.telegram.org/bot{token}/answerCallbackQuery"
+    payload = {
+        "callback_query_id": callback_query_id,
+        "text": text[:180],
+        "show_alert": False,
+    }
+    try:
+        resp = requests.post(url, json=payload, timeout=20)
+        return resp.ok
+    except Exception:
+        return False
+
+
+def _edit_message_reply_markup(chat_id: str, message_id: int, reply_markup=None):
+    token = _get_bot_token()
+    if not token:
+        return False
+    url = f"https://api.telegram.org/bot{token}/editMessageReplyMarkup"
+    payload = {
+        "chat_id": str(chat_id),
+        "message_id": message_id,
+        "reply_markup": reply_markup or {"inline_keyboard": []},
+    }
+    try:
+        resp = requests.post(url, json=payload, timeout=20)
+        return resp.ok
+    except Exception:
+        return False
+
+
+def _send_telegram_message(chat_id: str, text: str, message_thread_id: str = "", reply_markup=None):
+    token = _get_bot_token()
+    if not token:
+        logger.warning("TELEGRAM_BOT_TOKEN topilmadi")
+        return False
+
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    payload = {
+        "chat_id": str(chat_id),
+        "text": text,
+    }
+    if message_thread_id:
+        payload["message_thread_id"] = int(message_thread_id)
+    if reply_markup:
+        payload["reply_markup"] = reply_markup
+
+    try:
+        resp = requests.post(url, json=payload, timeout=20)
+        logger.info("sendMessage status=%s body=%s", resp.status_code, resp.text)
+        return resp.ok
+    except Exception as e:
+        logger.exception("Telegram sendMessage error: %s", e)
+        return False
+
+
+def _send_telegram_document(chat_id: str, file_path: str, caption: str = "", message_thread_id: str = "", reply_markup=None):
+    token = _get_bot_token()
+    if not token:
+        logger.warning("TELEGRAM_BOT_TOKEN topilmadi")
+        return False
+
+    url = f"https://api.telegram.org/bot{token}/sendDocument"
+
+    data = {
+        "chat_id": str(chat_id),
+    }
+    if caption:
+        data["caption"] = caption
+    if message_thread_id:
+        data["message_thread_id"] = int(message_thread_id)
+    if reply_markup:
+        data["reply_markup"] = json.dumps(reply_markup)
+
+    try:
+        with open(file_path, "rb") as f:
+            files = {"document": f}
+            resp = requests.post(url, data=data, files=files, timeout=60)
+        logger.info("sendDocument status=%s body=%s", resp.status_code, resp.text)
+        return resp.ok
+    except Exception as e:
+        logger.exception("Telegram sendDocument error: %s", e)
+        return False
+
+
+def notify_sale_group_order_status(order):
+    sale_group = get_sale_group_for_order(order)
+    if not sale_group:
+        logger.warning("SaleGroup topilmadi order=%s", getattr(order, "order_number", ""))
+        return False
+
+    if not sale_group.is_active:
+        logger.warning("SaleGroup inactive order=%s", getattr(order, "order_number", ""))
+        return False
+
+    topic_id = sale_group.get_topic_id_for_status(order.status)
+    excel_path = build_order_excel(order)
+    keyboard = _build_order_status_keyboard(order)
+
+    customer_name = getattr(order.customer, "store_name", "") or getattr(order.customer, "name", "")
+    caption = (
+        f"Buyurtma: {order.order_number}\n"
+        f"Status: {STATUS_LABELS.get(order.status, order.status)}\n"
+        f"Mijoz: {customer_name}"
+    )
+
+    ok = _send_telegram_document(
+        chat_id=sale_group.group_id,
+        file_path=excel_path,
+        caption=caption,
+        message_thread_id=topic_id,
+        reply_markup=keyboard,
+    )
+
+    try:
+        Path(excel_path).unlink(missing_ok=True)
+    except Exception:
+        pass
+
+    return ok
+
+
+def _tg_send_message(chat_id: int, text: str, include_webapp_button: bool = False):
+    token = getattr(settings, "TELEGRAM_BOT_TOKEN", "")
+    webapp_url = getattr(settings, "WEBAPP_URL", "https://mobicomloyalty.uz")
+
+    if not token:
+        raise RuntimeError("TELEGRAM_BOT_TOKEN is empty")
+
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+
+    payload = {
+        "chat_id": chat_id,
+        "text": text,
+    }
+
+    if include_webapp_button:
+        payload["reply_markup"] = {
+            "inline_keyboard": [[
+                {
+                    "text": "Mini Appni ochish",
+                    "web_app": {"url": webapp_url}
+                }
+            ]]
+        }
+
+    response = requests.post(url, json=payload, timeout=20)
+    response.raise_for_status()
+    data = response.json()
+
+    if not data.get("ok"):
+        raise RuntimeError(str(data))
+
+    return data
+
+
+def _get_broadcast_customers(broadcast):
+    customers = Customer.objects.all().order_by("id")
+
+    if broadcast.target_all:
+        return customers.filter(is_active=True)
+
+    if broadcast.target_active:
+        customers = customers.filter(is_active=True)
+
+    if broadcast.target_has_orders:
+        order_tg_ids = Order.objects.values_list("telegram_id", flat=True).distinct()
+        customers = customers.filter(telegram_id__in=order_tg_ids)
+
+    if broadcast.region:
+        customers = customers.filter(region__iexact=broadcast.region.strip())
+
+    if broadcast.store_code:
+        customers = customers.filter(store_code=str(broadcast.store_code).strip())
+
+    return customers.distinct()
+
+
+def send_broadcast_message(broadcast):
+    customers = _get_broadcast_customers(broadcast)
+
+    broadcast.status = "sending"
+    broadcast.sent_at = None
+    broadcast.save(update_fields=["status", "sent_at"])
+
+    sent_any = False
+    failed_any = False
+
+    for customer in customers:
+        telegram_id = getattr(customer, "telegram_id", None)
+        if not telegram_id:
+            continue
+
+        try:
+            _tg_send_message(
+                chat_id=int(telegram_id),
+                text=broadcast.message,
+                include_webapp_button=bool(broadcast.include_webapp_button),
+            )
+            BroadcastLog.objects.create(
+                broadcast=broadcast,
+                telegram_id=int(telegram_id),
+                status="sent",
+            )
+            sent_any = True
+        except Exception as e:
+            BroadcastLog.objects.create(
+                broadcast=broadcast,
+                telegram_id=int(telegram_id),
+                status="failed",
+                error=str(e),
+            )
+            failed_any = True
+
+    broadcast.sent_at = timezone.now()
+    if failed_any and not sent_any:
+        broadcast.status = "failed"
+    else:
+        broadcast.status = "sent"
+    broadcast.save(update_fields=["status", "sent_at"])
+
+
+def send_direct_message(obj):
+    from django.utils import timezone
+
+    if not obj.customer:
+        return False
+
+    telegram_id = str(obj.customer.telegram_id)
+    text = obj.message or ""
+
+    include_button = getattr(obj, "include_webapp_button", False)
+    webapp_url = getattr(settings, "WEBAPP_URL", "") or ""
+
+    if include_button and webapp_url:
+        bot_token = getattr(settings, "TELEGRAM_BOT_TOKEN", "") or getattr(settings, "BOT_TOKEN", "")
+        if not bot_token:
+            raise ValueError("Bot token topilmadi")
+        payload = {
+            "chat_id": telegram_id,
+            "text": text,
+            "reply_markup": {
+                "inline_keyboard": [[
+                    {
+                        "text": "Buyurtma berish",
+                        "web_app": {"url": webapp_url}
+                    }
+                ]]
+            }
+        }
+        r = requests.post(
+            f"https://api.telegram.org/bot{bot_token}/sendMessage",
+            json=payload,
+            timeout=20
+        )
+        r.raise_for_status()
+    else:
+        send_telegram_message(chat_id=telegram_id, text=text)
+
+    obj.status = "sent"
+    obj.sent_at = timezone.now()
+    obj.save(update_fields=["status", "sent_at"])
+
+    return True

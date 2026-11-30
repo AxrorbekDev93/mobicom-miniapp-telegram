@@ -1,0 +1,44 @@
+{% extends 'admin/base_site.html' %}
+{% block content %}
+{% include 'admin/products/home_promotions/styles.html' %}
+<div class="hp-admin">
+  <section class="hp-panel">
+    <div class="hp-row">
+      <div><h2>Bosh ekran aksiyalari</h2><p>Aksiya qo‘shing, vaqtini belgilang va qaysi karta oldin chiqishini tanlang.</p></div>
+      <span class="hp-status {% if settings.enabled %}on{% endif %}">{% if settings.enabled %}Mini appda ko‘rsatish yoqilgan{% else %}Mini appda ko‘rsatish o‘chiq{% endif %}</span>
+    </div>
+    <form method="post" class="hp-row" style="margin-top:14px">
+      {% csrf_token %}<input type="hidden" name="action" value="save_visibility">
+      <label class="hp-check"><input type="checkbox" name="enabled" value="1" {% if settings.enabled %}checked{% endif %}>Aksiyalarni mini appda ko‘rsatish</label>
+      <button class="hp-button hp-secondary" type="submit">Ko‘rsatish holatini saqlash</button>
+    </form>
+    <p>Bu umumiy sozlama. Har bir aksiyaning o‘zida ham «Ushbu aksiyani ko‘rsatish» belgisi bor.</p>
+  </section>
+
+  <section class="hp-panel">
+    <div class="hp-row">
+      <div><h2>Taymerli aksiyalar</h2><p>11.11, Yangi yil yoki boshqa aksiya uchun alohida karta yarating.</p></div>
+      <a class="hp-button" href="{% url 'admin:products_homepromotion_add' %}">+ Aksiya qo‘shish</a>
+    </div>
+    {% if campaigns %}<div class="hp-table-wrap"><table>
+      <thead><tr><th>Aksiya</th><th>Boshlanishi</th><th>Tugashi</th><th>Tartibi</th><th>Holati</th><th></th></tr></thead>
+      <tbody>{% for row in campaigns %}<tr>
+        <td>{{ row.card.title }}<small>{% if row.card.show_countdown %}Taymer yoqilgan{% else %}Taymer o‘chiq{% endif %}</small></td>
+        <td>{{ row.card.starts_at|date:'d.m.Y H:i'|default:'Kiritilmagan' }}</td>
+        <td>{{ row.card.ends_at|date:'d.m.Y H:i'|default:'Kiritilmagan' }}</td>
+        <td>{{ row.card.sort_order }}</td><td><span class="hp-status">{{ row.status }}</span></td>
+        <td><a class="hp-link" href="{% url 'admin:products_homepromotion_change' row.card.pk %}">Tahrirlash</a></td>
+      </tr>{% endfor %}</tbody>
+    </table></div>{% else %}<div class="hp-empty"><p>Hali aksiya qo‘shilmagan.</p><a class="hp-link" href="{% url 'admin:products_homepromotion_add' %}">Birinchi aksiyani qo‘shish</a></div>{% endif %}
+    <p class="hp-help">Tartib raqami kichik bo‘lgan karta oldin ochiladi. Masalan, 1 — birinchi, 2 — ikkinchi. Barcha vaqtlar Toshkent vaqti bilan.</p>
+  </section>
+
+  {% if first_card %}<section class="hp-panel">
+    <div class="hp-row">
+      <div><h3>Birinchi uchta xarid uchun chegirma</h3><p>Mavjud yashil chegirma kartasi. Bu yerda ko‘rinishi va tartibini boshqarasiz.</p></div>
+      <a class="hp-button hp-secondary" href="{% url 'admin:products_homepromotion_first' %}">Karta sozlamalari</a>
+    </div>
+    <p><strong>Tartibi {{ first_card.sort_order }}</strong> · {% if first_card.is_active %}Karta yoqilgan{% else %}Karta yashirilgan{% endif %}</p>
+  </section>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,7 @@
+/* The content inset starts after the system safe area, so reserve both once. */
+.app-shell {
+  padding-top: calc(
+    max(env(safe-area-inset-top, 0px), var(--mobicom-device-safe-top, var(--tg-safe-area-inset-top, 0px)))
+    + var(--mobicom-content-safe-top, var(--tg-content-safe-area-inset-top, 0px))
+  );
+}

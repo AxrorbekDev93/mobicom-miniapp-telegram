@@ -1,0 +1,64 @@
+{% extends "admin/base_site.html" %}
+{% load mobicom_currency l10n %}
+{% block content %}
+{% include "admin/loyalty/adjustment_styles.html" %}
+<div class="loyalty-ui" data-loyalty-form data-balance="{{ account.balance|unlocalize }}" {% if original_adjustment %}data-reversal-amount="{{ original_adjustment.ledger|wallet_value }}"{% endif %}>
+  <div class="ly-topline"><a href="{% url 'admin:loyalty_account_history' account.pk %}">← Balans va operatsiyalar</a><span>/</span><span>{% if original_adjustment %}Bekor qilish{% else %}Yangi operatsiya{% endif %}</span></div>
+  <div class="ly-titlebar"><div><h1 class="ly-title">{% if original_adjustment %}Operatsiyani bekor qilish{% else %}Balansni o‘zgartirish{% endif %}</h1><p class="ly-subtitle">{% if original_adjustment %}Oldingi o‘zgarishni qaytarish uchun sababni izohlang.{% else %}Mijoz hisobiga summa qo‘shing yoki undan yeching.{% endif %}</p></div></div>
+  <div class="ly-form-layout">
+    <form method="post" enctype="multipart/form-data" class="ly-card" id="loyalty-adjustment-form">
+      {% csrf_token %}{{ form.key }}
+      {% if form.non_field_errors or form.key.errors %}<div class="ly-section"><div class="ly-error-summary" role="alert">{{ form.non_field_errors }}{{ form.key.errors }}</div></div>{% endif %}
+      <section class="ly-section">
+        <div class="ly-section-heading"><span class="ly-section-number">1</span><h2>{% if original_adjustment %}Bekor qilinadigan operatsiya{% else %}Operatsiya ma’lumotlari{% endif %}</h2></div>
+        {% if original_adjustment %}
+          <div class="ly-reversal-notice"><strong>Operatsiya #{{ original_adjustment.pk }}</strong> · {{ original_adjustment.ledger|wallet_amount }} {% money_unit %}<br>Asl yozuv saqlanadi. Balansga shu summaning teskarisi qo‘llanadi.</div>
+        {% else %}
+          <div class="ly-label" id="direction-label">Amal turini tanlang <span class="ly-required">*</span></div>
+          <div class="ly-direction" role="group" aria-labelledby="direction-label">
+            <label class="ly-choice"><input type="radio" name="direction" value="credit" required {% if form.direction.value == 'credit' or not form.direction.value %}checked{% endif %}><span class="ly-choice-inner"><span class="ly-choice-sign">+</span><span><span class="ly-choice-title">Balans qo‘shish</span><span class="ly-choice-note" style="display:block">Hisobni to‘ldirish</span></span></span></label>
+            <label class="ly-choice"><input type="radio" name="direction" value="debit" required {% if form.direction.value == 'debit' %}checked{% endif %}><span class="ly-choice-inner"><span class="ly-choice-sign">−</span><span><span class="ly-choice-title">Balans yechish</span><span class="ly-choice-note" style="display:block">Hisobdan ayirish</span></span></span></label>
+          </div>{{ form.direction.errors }}
+          <div class="ly-field"><label for="{{ form.amount.id_for_label }}">Summa <span class="ly-required">*</span></label><div class="ly-amount-wrap">{{ form.amount }}<span class="ly-currency">{% money_unit %}</span></div>{{ form.amount.errors }}<span class="ly-help">O‘zgartirmoqchi bo‘lgan summani kiriting.</span></div>
+        {% endif %}
+      </section>
+      <section class="ly-section">
+        <div class="ly-section-heading"><span class="ly-section-number">2</span><h2>Sabab va asos</h2></div>
+        {% if not original_adjustment %}
+          <div class="ly-fields-row">
+            <div class="ly-field"><label for="{{ form.reason.id_for_label }}">Sabab <span class="ly-required">*</span></label><div class="ly-select">{{ form.reason }}</div>{{ form.reason.errors }}</div>
+            <div class="ly-field"><label for="{{ form.order.id_for_label }}">Buyurtma <span class="ly-optional" id="order-requirement">Ixtiyoriy</span></label><div class="ly-select">{{ form.order }}</div>{{ form.order.errors }}<span class="ly-help" id="order-help">Buyurtmaga tegishli bo‘lsa, shu yerdan tanlang.</span></div>
+          </div>
+        {% endif %}
+        <div class="ly-field"><label for="{{ form.note.id_for_label }}">Izoh <span class="ly-required">*</span></label>{{ form.note }}{{ form.note.errors }}<div class="ly-help ly-help-row"><span>O‘zgarish nima uchun kiritilayotganini yozing.</span><span id="note-counter">0 / 4 000</span></div></div>
+      </section>
+      <section class="ly-section">
+        <div class="ly-section-heading"><span class="ly-section-number">3</span><h2>Dalil fayllari <span class="ly-optional">Ixtiyoriy</span></h2></div>
+        <div class="ly-upload" id="evidence-dropzone"><span class="ly-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></span><label for="{{ form.evidence.id_for_label }}"><strong>Fayl tanlash</strong> yoki shu yerga tashlash</label><span class="ly-help">PDF, PNG yoki JPEG · 5 tagacha fayl<br>Har biri 5 MB, jami 10 MB gacha</span>{{ form.evidence }}{# Unfold’s global upload handler expects a filename input. #}<input type="text" class="ly-sr-only" readonly aria-hidden="true" tabindex="-1"></div>
+        {{ form.evidence.errors }}<div class="ly-file-list" id="evidence-file-list" aria-live="polite"></div>
+      </section>
+      <div class="ly-form-footer"><p class="ly-footer-note">Saqlangandan keyin balans darhol yangilanadi.</p><div class="ly-footer-actions"><a class="ly-btn" href="{% url 'admin:loyalty_account_history' account.pk %}">Orqaga</a><button class="ly-btn ly-btn-primary" type="submit" id="loyalty-submit" {% if account.status != 'active' %}disabled{% endif %}>{% if original_adjustment %}O‘zgarishni bekor qilish{% else %}Balans o‘zgarishini saqlash{% endif %}<span aria-hidden="true">→</span></button></div></div>
+    </form>
+    <aside class="ly-sidebar">
+      <div class="ly-card"><div><div class="ly-customer"><span class="ly-avatar" aria-hidden="true">{{ account.customer.full_name|default:'M'|first|upper }}</span><div><h2 class="ly-name">{{ account.customer.full_name|default:'Mijoz' }}</h2><p class="ly-meta">{{ account.customer.store_name }}<br>Mijoz kodi: {{ account.customer.sap_id }}</p><span class="ly-badge {% if account.status == 'active' %}ly-badge-active{% endif %}"><span class="ly-dot"></span>{{ account.get_status_display }}</span></div></div></div><hr class="ly-divider"><div class="ly-balance-section"><div class="ly-balance-label">Joriy balans</div><div class="ly-balance">{{ account.balance|floatformat:"2g" }} <small>{% money_unit %}</small></div><div class="ly-preview"><div><div class="ly-balance-label">Operatsiyadan keyin</div><div class="ly-preview-value" id="balance-preview">{{ account.balance|floatformat:"2g" }} <small>{% money_unit %}</small></div><div class="ly-preview-error" id="balance-preview-error" role="status">Balans yetarli emas.</div></div></div></div></div>
+      <div class="ly-info"><span class="ly-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg></span><p>{% if account.status != 'active' %}Hisob bloklangan. Balansni o‘zgartirish uchun avval hisobni faollashtiring.{% else %}Har bir o‘zgarish operator, vaqt va izoh bilan tarixda saqlanadi. Xato operatsiyani alohida bekor qilish mumkin.{% endif %}</p></div>
+    </aside>
+  </div>
+</div>
+<script>
+(function(){
+ const root=document.querySelector('[data-loyalty-form]');if(!root)return;
+ const form=document.getElementById('loyalty-adjustment-form'),amount=document.getElementById('id_amount'),note=document.getElementById('id_note'),reason=document.getElementById('id_reason'),order=document.getElementById('id_order');
+ const formatter=new Intl.NumberFormat('uz-UZ',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const balance=Number(root.dataset.balance),preview=document.getElementById('balance-preview'),previewError=document.getElementById('balance-preview-error');
+ function updatePreview(){let value=balance;if(root.hasAttribute('data-reversal-amount'))value-=Number(root.dataset.reversalAmount);else{const raw=Number(amount&&amount.value||0);const direction=form.querySelector('[name=direction]:checked');if(Number.isFinite(raw)&&raw>=0)value+=(direction&&direction.value==='debit'?-raw:raw);}preview.textContent=formatter.format(value)+' {% money_unit %}';preview.classList.toggle('is-negative',value<0);previewError.style.display=value<0?'block':'none';}
+ if(amount){amount.placeholder='0.00';amount.addEventListener('input',updatePreview);}
+ form.querySelectorAll('[name=direction]').forEach(el=>el.addEventListener('change',updatePreview));updatePreview();
+ if(note){note.placeholder='Masalan: buyurtma bo‘yicha hisob-kitobni tuzatish…';const counter=document.getElementById('note-counter');function count(){counter.textContent=note.value.length+' / 4 000';}note.addEventListener('input',count);count();}
+ if(reason&&order){function orderRule(){const required=['order_correction','refund_correction'].includes(reason.value);order.required=required;const label=document.getElementById('order-requirement');label.textContent=required?'Majburiy':'Ixtiyoriy';label.className=required?'ly-required':'ly-optional';document.getElementById('order-help').textContent=required?'Bu sabab uchun buyurtmani tanlash majburiy.':'Buyurtmaga tegishli bo‘lsa, shu yerdan tanlang.';}reason.addEventListener('change',orderRule);orderRule();}
+ const upload=document.getElementById('id_evidence'),zone=document.getElementById('evidence-dropzone'),list=document.getElementById('evidence-file-list');
+ if(upload){upload.accept='.pdf,.png,.jpg,.jpeg';function files(){list.replaceChildren();Array.from(upload.files).forEach(file=>{const item=document.createElement('div');item.className='ly-file-item';const name=document.createElement('span');name.className='ly-file-name';name.textContent=file.name;const size=document.createElement('span');size.className='ly-file-size';size.textContent=(file.size/1024/1024).toFixed(2)+' MB';item.append(name,size);list.append(item);});}upload.addEventListener('change',files);zone.addEventListener('click',event=>{if(event.target!==upload&&!event.target.closest('label'))upload.click();});['dragenter','dragover'].forEach(type=>zone.addEventListener(type,event=>{event.preventDefault();zone.classList.add('is-over');}));['dragleave','drop'].forEach(type=>zone.addEventListener(type,event=>{event.preventDefault();zone.classList.remove('is-over');}));zone.addEventListener('drop',event=>{if(event.dataTransfer&&event.dataTransfer.files.length){try{upload.files=event.dataTransfer.files;files();}catch(error){upload.click();}}});}
+ form.addEventListener('submit',()=>{const button=document.getElementById('loyalty-submit');button.disabled=true;button.textContent='Saqlanmoqda…';button.setAttribute('aria-busy','true');});
+})();
+</script>
+{% endblock %}

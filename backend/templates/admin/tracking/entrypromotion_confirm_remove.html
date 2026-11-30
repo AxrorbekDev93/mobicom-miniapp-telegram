@@ -1,0 +1,13 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<style>
+.ep-confirm{max-width:660px;margin:20px auto;background:#fff;border:1px solid #e5eaf0;border-radius:16px;padding:28px;color:#1d2a3b}.ep-confirm h2{font-size:21px;font-weight:700;margin:0 0 16px;line-height:1.4}.ep-confirm p{font-size:13px;line-height:1.8;margin:10px 0;color:#66758a}.ep-confirm .ep-name{color:#1d2a3b;font-weight:650}.ep-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:28px}.ep-actions a,.ep-actions button{display:inline-flex;align-items:center;justify-content:center;padding:10px 17px;border-radius:9px;font-size:12px;font-weight:600;cursor:pointer}.ep-cancel{background:#f5f7fa;color:#344054;border:1px solid #e5eaf0;text-decoration:none}.ep-remove{background:#c23b3b;color:#fff;border:1px solid #c23b3b}.ep-restore{background:#256d52;color:#fff;border:1px solid #256d52}.ep-actions a:focus-visible,.ep-actions button:focus-visible{outline:3px solid #95b9dc;outline-offset:3px}.dark .ep-confirm{background:#1b2533;border-color:#344052;color:#ecf0f5}.dark .ep-confirm p{color:#b1bdcd}.dark .ep-confirm .ep-name{color:#ecf0f5}.dark .ep-cancel{background:#13202e;color:#ecf0f5;border-color:#344052}
+</style>
+<section class="ep-confirm" aria-labelledby="entry-remove-title">
+  <h2 id="entry-remove-title">{% if restore %}Reklamani tiklaysizmi?{% else %}Reklamani o‘chirasizmi?{% endif %}</h2>
+  <p class="ep-name">{{ promotion.name }}</p>
+  {% if restore %}<p>Reklama ro‘yxatga qaytadi. Mini App’da ko‘rsatish uchun uning sanalarini tekshirib, alohida faollashtiring.</p>
+  {% else %}<p>Reklama asosiy ro‘yxatdan olib tashlanadi va Mini App’da boshqa ko‘rsatilmaydi.</p><p>Ko‘rishlar, bosishlar va buyurtmalar statistikasi saqlanadi. Kerak bo‘lsa, “O‘chirilganlar” filtridan tiklash mumkin.</p>{% endif %}
+  <form method="post">{% csrf_token %}<div class="ep-actions"><a class="ep-cancel" href="{{ list_url }}">Bekor qilish</a><button type="submit" class="{% if restore %}ep-restore{% else %}ep-remove{% endif %}">{% if restore %}Ha, tiklash{% else %}Ha, o‘chirish{% endif %}</button></div></form>
+</section>
+{% endblock %}

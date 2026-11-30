@@ -1,0 +1,161 @@
+:root{
+  --bg: #F3F2F0;
+  --card: #FFFFFF;
+  --shadow: 0 10px 30px rgba(0,0,0,.06);
+}
+
+*{ box-sizing:border-box; }
+button{ font: inherit; }
+
+.homeFrame{
+  position: relative;
+  width: 390px;
+  height: 844px;
+  margin: 0 auto;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+/* Logo mobicom (x27 y16 w202 h33) */
+.mobicomLogo{
+  position:absolute;
+  left:27px; top:16px;
+  width:202px; height:33px;
+  background: rgba(0,0,0,.82);
+  border-radius: 8px;
+}
+
+/* Profile (x313 y21 w27 h27) */
+.profileBtn{
+  position:absolute;
+  left:313px; top:21px;
+  width:27px; height:27px;
+  padding:0; border:0;
+  background: transparent;
+}
+.profileCircle{
+  width:27px; height:27px;
+  border-radius:999px;
+  background: rgba(0,0,0,.14);
+  display:block;
+}
+
+/* Filial line (x170 y49) */
+.branchLine{
+  position:absolute;
+  left:170px; top:49px;
+  height:16px;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  font-size:12px;
+  font-weight:600;
+  color: rgba(0,0,0,.65);
+}
+.pinDot{
+  width:10px; height:10px;
+  border-radius:999px;
+  background: rgba(0,0,0,.25);
+}
+
+/* Search (x21 y67 w347 h31) */
+.searchBar{
+  position:absolute;
+  left:21px; top:67px;
+  width:347px; height:31px;
+  border-radius:999px;
+  background: rgba(0,0,0,.08);
+  display:flex;
+  align-items:center;
+  padding:0 12px;
+  gap:10px;
+}
+.searchIcon{ font-size:14px; opacity:.55; }
+.searchPlaceholder{
+  font-size:13px;
+  font-weight:600;
+  color: rgba(0,0,0,.35);
+}
+
+/* Hero (x21 y104 w347 h136) */
+.hero{
+  position:absolute;
+  left:21px; top:104px;
+  width:347px; height:136px;
+  border-radius:22px;
+  background: rgba(0,0,0,.10);
+  box-shadow: var(--shadow);
+}
+
+/* Chips row (x15 y244/245) */
+.chipsRow{
+  position:absolute;
+  left:15px; top:244px;
+  display:flex;
+  gap:4px;
+}
+.chipBtn{
+  height:33px;
+  padding:0 14px;
+  border-radius:999px;
+  border:1px solid rgba(0,0,0,.06);
+  background:#fff;
+  box-shadow: 0 6px 20px rgba(0,0,0,.05);
+  font-size:12px;
+  font-weight:800;
+}
+
+/* Products grid (x15 y281) */
+.productsGrid{
+  position:absolute;
+  left:15px; top:281px;
+  display:grid;
+  grid-template-columns:177px 177px;
+  gap:18px;
+}
+.productCard{
+  width:177px; height:160px;
+  border-radius:22px;
+  background:#fff;
+  border:0;
+  box-shadow:var(--shadow);
+  overflow:hidden;
+  text-align:left;
+  display:flex;
+  flex-direction:column;
+}
+.productImg{
+  height:104px;
+  background: rgba(0,0,0,.08);
+}
+.productMeta{ padding:10px 12px; }
+.productPrice{ font-size:12px; font-weight:800; color:rgba(0,0,0,.85); }
+.productTitle{ margin-top:2px; font-size:11px; font-weight:700; color:rgba(0,0,0,.55); }
+
+/* Navbar (x2 y773 w379 h56) */
+.navbar{
+  position:absolute;
+  left:2px; top:773px;
+  width:379px; height:56px;
+  border-radius:999px;
+  background: rgba(255,255,255,.92);
+  display:flex;
+  align-items:center;
+  justify-content:space-around;
+  padding:0 14px;
+  box-shadow:0 10px 40px rgba(0,0,0,.08);
+}
+.navBtn{
+  width:44px; height:44px;
+  border:0;
+  background: transparent;
+  border-radius: 12px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.navDot{
+  width:10px; height:10px;
+  border-radius:999px;
+  background:rgba(0,0,0,.2);
+}

@@ -1,0 +1,16 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div style="max-width:740px;padding:24px;background:var(--body-bg,#fff);border:1px solid #dce1e8;border-radius:16px">
+  <h1>Yangi mahsulotlar — bosh ekran</h1>
+  <p>Mini app bosh sahifasidagi ko‘k fonda, yon tomonga suriladigan mahsulotlar bo‘limi.</p>
+  <form method="post">{% csrf_token %}
+    {{ form.non_field_errors }}
+    <p style="margin:24px 0;font-weight:600">{{ form.enabled }} <label for="{{ form.enabled.id_for_label }}">{{ form.enabled.label }}</label>{{ form.enabled.errors }}</p>
+    <p>Belgi yoqilgan bo‘lsa — ko‘rinadi. Belgini olib saqlasangiz — yashiriladi.</p>
+    <p>Bu sozlama faqat bosh ekrandagi ko‘k bo‘limga tegishli. «Yangiliklar» kategoriyasi va mahsulotlardagi New belgisi saqlanadi.</p>
+    <p>O‘zgarish mini app qayta ochilganda kuchga kiradi.</p>
+    <button type="submit" style="padding:12px 24px;background:#ed1535;color:white;border:0;border-radius:9px;font-weight:600">Saqlash</button>
+    <a href="{{ back_url }}" style="margin-left:16px">Yangiliklarga qaytish</a>
+  </form>
+</div>
+{% endblock %}

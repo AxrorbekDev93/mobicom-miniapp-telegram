@@ -1,0 +1,35 @@
+/* Each symbol resets outside the clipped card, so falling remains continuous. */
+.figma1111-percent-layers > span {
+  animation: mobicom1111-percent-fall 12s linear infinite;
+}
+.figma1111-percent-layers > span:nth-child(3n) { animation-duration: 14s; }
+.figma1111-percent-layers > span:nth-child(3n + 1) { animation-duration: 10s; }
+.figma1111-percent-layers > span:nth-child(1) { animation-delay: -2.4s; }
+.figma1111-percent-layers > span:nth-child(2) { animation-delay: -7.8s; }
+.figma1111-percent-layers > span:nth-child(3) { animation-delay: -4.6s; }
+.figma1111-percent-layers > span:nth-child(4) { animation-delay: -6.2s; }
+.figma1111-percent-layers > span:nth-child(5) { animation-delay: -9.1s; }
+.figma1111-percent-layers > span:nth-child(6) { animation-delay: -11.5s; }
+.figma1111-percent-layers > span:nth-child(7) { animation-delay: -3.3s; }
+.figma1111-percent-layers > span:nth-child(8) { animation-delay: -5.6s; }
+.figma1111-percent-layers > span:nth-child(9) { animation-delay: -8.7s; }
+.figma1111-percent-layers > span:nth-child(10) { animation-delay: -7.1s; }
+.figma1111-percent-layers > span:nth-child(11) { animation-delay: -1.6s; }
+.figma1111-percent-layers > span:nth-child(12) { animation-delay: -10.2s; }
+.figma1111-percent-layers > span:nth-child(13) { animation-delay: -8.3s; }
+.figma1111-percent-layers > span:nth-child(14) { animation-delay: -3.9s; }
+.figma1111-percent-layers > span:nth-child(15) { animation-delay: -12.6s; }
+.figma1111-percent-layers > span:nth-child(16) { animation-delay: -5.4s; }
+.figma1111-percent-layers > span:nth-child(17) { animation-delay: -6.7s; }
+.figma1111-percent-layers > span:nth-child(18) { animation-delay: -2.1s; }
+.figma1111-percent-layers > span:nth-child(19) { animation-delay: -9.4s; }
+.figma1111-percent-layers > span:nth-child(20) { animation-delay: -10.8s; }
+.figma1111-percent-layers > span:nth-child(21) { animation-delay: -5.2s; }
+.figma1111-percent-layers > span:nth-child(22) { animation-delay: -1.2s; }
+@keyframes mobicom1111-percent-fall {
+  from { transform: translate3d(0,-120px,0); }
+  to { transform: translate3d(0,120px,0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .figma1111-percent-layers > span { animation: none; transform: none; }
+}

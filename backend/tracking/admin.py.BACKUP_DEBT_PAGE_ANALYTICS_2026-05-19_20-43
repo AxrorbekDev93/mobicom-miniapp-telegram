@@ -1,0 +1,416 @@
+from datetime import datetime, time, timedelta
+import json
+
+from django.contrib import admin
+from django.db.models import Avg, Count, Sum
+from django.db.models.functions import TruncDate
+from django.shortcuts import render
+from django.urls import path
+from django.utils import timezone
+
+from products.models import Product
+from .models import MiniAppEvent, MiniAppSession
+
+
+def _sec_to_text(seconds):
+    seconds = int(seconds or 0)
+    minutes = seconds // 60
+    sec = seconds % 60
+    if minutes:
+        return f"{minutes} daq {sec} son"
+    return f"{sec} son"
+
+
+def _product_rows(events_qs, limit=30):
+    raw = (
+        events_qs.exclude(product_sap_id="")
+        .values("product_sap_id")
+        .annotate(
+            events_count=Count("id"),
+            unique_customers=Count("customer_id", distinct=True),
+            unique_sessions=Count("session_id", distinct=True),
+        )
+        .order_by("-events_count")[:limit]
+    )
+
+    sap_ids = [r["product_sap_id"] for r in raw]
+    products_map = {
+        p.sap_id: p
+        for p in Product.objects.select_related("category").filter(sap_id__in=sap_ids)
+    }
+
+    rows = []
+    for r in raw:
+        product = products_map.get(r["product_sap_id"])
+        image = ""
+        if product:
+            if product.image:
+                image = product.image.url
+            elif product.image_url:
+                image = product.image_url
+
+        rows.append({
+            "sap_id": r["product_sap_id"],
+            "name": product.name if product else "-",
+            "category": product.category.name if product and product.category else "-",
+            "image": image,
+            "events_count": r["events_count"],
+            "unique_customers": r["unique_customers"],
+            "unique_sessions": r["unique_sessions"],
+        })
+    return rows
+
+
+@admin.register(MiniAppSession)
+class MiniAppSessionAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "customer",
+        "telegram_id",
+        "session_id",
+        "started_at",
+        "last_seen_at",
+        "duration_seconds",
+        "events_count",
+        "product_views_count",
+        "add_to_cart_count",
+        "order_created_count",
+        "is_converted",
+    )
+    list_filter = ("is_converted", "started_at", "last_seen_at")
+    search_fields = (
+        "session_id",
+        "telegram_id",
+        "customer__full_name",
+        "customer__sap_id",
+        "customer__store_name",
+        "first_order_number",
+    )
+    change_list_template = "admin/tracking/miniappsession_changelist.html"
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def get_urls(self):
+        urls = super().get_urls()
+        return [
+            path(
+                "analytics/",
+                self.admin_site.admin_view(self.analytics_view),
+                name="tracking_miniapp_analytics",
+            ),
+            path(
+                "analytics/sessions/",
+                self.admin_site.admin_view(self.sessions_report_view),
+                name="tracking_miniapp_sessions_report",
+            ),
+            path(
+                "analytics/active-customers/",
+                self.admin_site.admin_view(self.active_customers_report_view),
+                name="tracking_miniapp_active_customers_report",
+            ),
+            path(
+                "analytics/cart-products/",
+                self.admin_site.admin_view(self.cart_products_report_view),
+                name="tracking_miniapp_cart_products_report",
+            ),
+            path(
+                "analytics/viewed-products/",
+                self.admin_site.admin_view(self.viewed_products_report_view),
+                name="tracking_miniapp_viewed_products_report",
+            ),
+        ] + urls
+
+    def analytics_view(self, request):
+        today = timezone.localdate()
+
+        quick = request.GET.get("quick", "")
+        if quick == "7d":
+            date_from = today - timedelta(days=6)
+            date_to = today
+        elif quick == "30d":
+            date_from = today - timedelta(days=29)
+            date_to = today
+        else:
+            date_from_raw = request.GET.get("from") or today.isoformat()
+            date_to_raw = request.GET.get("to") or today.isoformat()
+            try:
+                date_from = datetime.strptime(date_from_raw, "%Y-%m-%d").date()
+            except ValueError:
+                date_from = today
+            try:
+                date_to = datetime.strptime(date_to_raw, "%Y-%m-%d").date()
+            except ValueError:
+                date_to = today
+
+        start_dt = timezone.make_aware(datetime.combine(date_from, time.min))
+        end_dt = timezone.make_aware(datetime.combine(date_to, time.max))
+
+        sessions = MiniAppSession.objects.filter(started_at__gte=start_dt, started_at__lte=end_dt)
+        events = MiniAppEvent.objects.filter(created_at__gte=start_dt, created_at__lte=end_dt)
+
+        product_view_events = events.filter(event_type=MiniAppEvent.EVENT_PRODUCT_VIEW)
+        add_to_cart_events = events.filter(event_type=MiniAppEvent.EVENT_ADD_TO_CART)
+        order_events = events.filter(event_type=MiniAppEvent.EVENT_ORDER_CREATED)
+
+        total_sessions = sessions.count()
+        unique_customers = sessions.exclude(customer__isnull=True).values("customer_id").distinct().count()
+
+        add_to_cart_sessions = sessions.filter(add_to_cart_count__gt=0).count()
+        ordered_sessions = sessions.filter(order_created_count__gt=0).count()
+
+        product_views_total = product_view_events.count()
+        add_to_cart_total = add_to_cart_events.count()
+        orders_total = order_events.count()
+
+        avg_duration = int(sessions.aggregate(v=Avg("duration_seconds"))["v"] or 0)
+        total_duration = int(sessions.aggregate(v=Sum("duration_seconds"))["v"] or 0)
+
+        cart_rate = round((add_to_cart_sessions / total_sessions) * 100, 2) if total_sessions else 0
+        order_rate = round((ordered_sessions / total_sessions) * 100, 2) if total_sessions else 0
+        cart_to_order_rate = round((ordered_sessions / add_to_cart_sessions) * 100, 2) if add_to_cart_sessions else 0
+
+        days_count = max(1, (date_to - date_from).days + 1)
+        avg_sessions_per_day = round(total_sessions / days_count, 2) if days_count else 0
+        avg_duration_minutes = round(avg_duration / 60, 1) if avg_duration else 0
+
+        daily_labels = []
+        cursor = date_from
+        while cursor <= date_to:
+            daily_labels.append(cursor.isoformat())
+            cursor += timedelta(days=1)
+
+        session_by_day = {
+            str(r["day"]): r["c"]
+            for r in sessions.annotate(day=TruncDate("started_at")).values("day").annotate(c=Count("id"))
+        }
+
+        view_by_day = {
+            str(r["day"]): r["c"]
+            for r in product_view_events.annotate(day=TruncDate("created_at")).values("day").annotate(c=Count("id"))
+        }
+
+        cart_by_day = {
+            str(r["day"]): r["c"]
+            for r in add_to_cart_events.annotate(day=TruncDate("created_at")).values("day").annotate(c=Count("id"))
+        }
+
+        order_by_day = {
+            str(r["day"]): r["c"]
+            for r in order_events.annotate(day=TruncDate("created_at")).values("day").annotate(c=Count("id"))
+        }
+
+        chart_data = {
+            "labels": daily_labels,
+            "sessions": [session_by_day.get(d, 0) for d in daily_labels],
+            "views": [view_by_day.get(d, 0) for d in daily_labels],
+            "cart": [cart_by_day.get(d, 0) for d in daily_labels],
+            "orders": [order_by_day.get(d, 0) for d in daily_labels],
+        }
+
+        top_products_viewed = _product_rows(product_view_events, 10)
+        top_products_cart = _product_rows(add_to_cart_events, 10)
+
+        top_customers = (
+            sessions.exclude(customer__isnull=True)
+            .values("customer__full_name", "customer__sap_id", "telegram_id")
+            .annotate(
+                sessions_count=Count("id"),
+                total_duration=Sum("duration_seconds"),
+                product_views=Sum("product_views_count"),
+                add_to_cart=Sum("add_to_cart_count"),
+                orders_count=Sum("order_created_count"),
+            )
+            .order_by("-sessions_count", "-total_duration")[:10]
+        )
+
+        recent_sessions = sessions.select_related("customer").order_by("-last_seen_at")[:10]
+        recent_sessions = list(recent_sessions)
+        for ses in recent_sessions:
+            ses.duration_text = _sec_to_text(getattr(ses, "duration_seconds", 0) or 0)
+
+        context = {
+            **self.admin_site.each_context(request),
+            "title": "Mini App Analitika",
+            "date_from": date_from.isoformat(),
+            "date_to": date_to.isoformat(),
+
+            "total_sessions": total_sessions,
+            "unique_customers": unique_customers,
+            "product_views_total": product_views_total,
+            "add_to_cart_total": add_to_cart_total,
+            "orders_total": orders_total,
+
+            "add_to_cart_sessions": add_to_cart_sessions,
+            "ordered_sessions": ordered_sessions,
+            "cart_rate": cart_rate,
+            "order_rate": order_rate,
+            "cart_to_order_rate": cart_to_order_rate,
+
+            "avg_duration": avg_duration,
+            "avg_duration_text": _sec_to_text(avg_duration),
+            "avg_duration_minutes": avg_duration_minutes,
+            "avg_sessions_per_day": avg_sessions_per_day,
+            "total_duration": total_duration,
+            "total_duration_text": _sec_to_text(total_duration),
+            "chart_data_json": json.dumps(chart_data),
+
+            "top_products_viewed": top_products_viewed,
+            "top_products_cart": top_products_cart,
+            "top_customers": top_customers,
+            "recent_sessions": recent_sessions,
+        }
+        return render(request, "admin/tracking/miniapp_analytics.html", context)
+
+
+    def _period(self, request):
+        today = timezone.localdate()
+        quick = request.GET.get("quick", "")
+        if quick == "7d":
+            date_from = today - timedelta(days=6)
+            date_to = today
+        elif quick == "30d":
+            date_from = today - timedelta(days=29)
+            date_to = today
+        else:
+            date_from_raw = request.GET.get("from") or today.isoformat()
+            date_to_raw = request.GET.get("to") or today.isoformat()
+            try:
+                date_from = datetime.strptime(date_from_raw, "%Y-%m-%d").date()
+            except ValueError:
+                date_from = today
+            try:
+                date_to = datetime.strptime(date_to_raw, "%Y-%m-%d").date()
+            except ValueError:
+                date_to = today
+
+        start_dt = timezone.make_aware(datetime.combine(date_from, time.min))
+        end_dt = timezone.make_aware(datetime.combine(date_to, time.max))
+        return date_from, date_to, start_dt, end_dt
+
+    def sessions_report_view(self, request):
+        date_from, date_to, start_dt, end_dt = self._period(request)
+        rows = (
+            MiniAppSession.objects
+            .select_related("customer")
+            .filter(started_at__gte=start_dt, started_at__lte=end_dt)
+            .order_by("-last_seen_at")
+        )
+
+        context = {
+            **self.admin_site.each_context(request),
+            "title": "Barcha sessionlar",
+            "report_title": "Barcha sessionlar",
+            "report_subtitle": "Tanlangan davrdagi barcha Mini App sessionlari",
+            "date_from": date_from.isoformat(),
+            "date_to": date_to.isoformat(),
+            "rows": rows,
+            "report_type": "sessions",
+        }
+        return render(request, "admin/tracking/miniapp_report.html", context)
+
+    def active_customers_report_view(self, request):
+        date_from, date_to, start_dt, end_dt = self._period(request)
+        rows = (
+            MiniAppSession.objects
+            .filter(started_at__gte=start_dt, started_at__lte=end_dt)
+            .exclude(customer__isnull=True)
+            .values("customer__full_name", "customer__sap_id", "telegram_id")
+            .annotate(
+                sessions_count=Count("id"),
+                total_duration=Sum("duration_seconds"),
+                product_views=Sum("product_views_count"),
+                add_to_cart=Sum("add_to_cart_count"),
+                orders_count=Sum("order_created_count"),
+            )
+            .order_by("-sessions_count", "-total_duration")
+        )
+
+        context = {
+            **self.admin_site.each_context(request),
+            "title": "Eng aktiv mijozlar",
+            "report_title": "Eng aktiv mijozlar",
+            "report_subtitle": "Session, ko‘rish, savat va buyurtma bo‘yicha",
+            "date_from": date_from.isoformat(),
+            "date_to": date_to.isoformat(),
+            "rows": rows,
+            "report_type": "customers",
+        }
+        return render(request, "admin/tracking/miniapp_report.html", context)
+
+    def cart_products_report_view(self, request):
+        date_from, date_to, start_dt, end_dt = self._period(request)
+        events = MiniAppEvent.objects.filter(
+            event_type=MiniAppEvent.EVENT_ADD_TO_CART,
+            created_at__gte=start_dt,
+            created_at__lte=end_dt,
+        )
+        rows = _product_rows(events, 500)
+
+        context = {
+            **self.admin_site.each_context(request),
+            "title": "Savatga qo‘shilgan mahsulotlar",
+            "report_title": "Savatga qo‘shilgan mahsulotlar",
+            "report_subtitle": "Tanlangan davrda savatga eng ko‘p qo‘shilgan mahsulotlar",
+            "date_from": date_from.isoformat(),
+            "date_to": date_to.isoformat(),
+            "rows": rows,
+            "report_type": "products_cart",
+        }
+        return render(request, "admin/tracking/miniapp_report.html", context)
+
+    def viewed_products_report_view(self, request):
+        date_from, date_to, start_dt, end_dt = self._period(request)
+        events = MiniAppEvent.objects.filter(
+            event_type=MiniAppEvent.EVENT_PRODUCT_VIEW,
+            created_at__gte=start_dt,
+            created_at__lte=end_dt,
+        )
+        rows = _product_rows(events, 500)
+
+        context = {
+            **self.admin_site.each_context(request),
+            "title": "Ko‘rilgan mahsulotlar",
+            "report_title": "Ko‘rilgan mahsulotlar",
+            "report_subtitle": "Tanlangan davrda eng ko‘p ko‘rilgan mahsulotlar",
+            "date_from": date_from.isoformat(),
+            "date_to": date_to.isoformat(),
+            "rows": rows,
+            "report_type": "products_viewed",
+        }
+        return render(request, "admin/tracking/miniapp_report.html", context)
+
+
+
+@admin.register(MiniAppEvent)
+class MiniAppEventAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "event_type",
+        "customer",
+        "telegram_id",
+        "miniapp_session",
+        "session_id",
+        "product_sap_id",
+        "order_number",
+        "created_at",
+    )
+    list_filter = ("event_type", "created_at")
+    search_fields = (
+        "session_id",
+        "telegram_id",
+        "customer__full_name",
+        "customer__sap_id",
+        "customer__store_name",
+        "product_sap_id",
+        "order_number",
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

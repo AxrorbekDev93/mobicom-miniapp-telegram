@@ -1,0 +1,28 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<style>
+.pc{max-width:1000px;color:#172033;line-height:1.65;font-size:15px}.pc *{box-sizing:border-box}.pc h2{font-size:25px;font-weight:700;margin:0 0 8px}.pc h3{font-size:18px;font-weight:600;margin:0 0 15px}.pc p{margin:10px 0}.pc-panel{padding:26px;border:1px solid #e2e8f0;border-radius:14px;background:white;margin:22px 0}.pc-muted{color:#64748b}.pc table{width:100%;border-collapse:collapse;margin:18px 0}.pc th,.pc td{text-align:left;padding:12px;border:1px solid #e2e8f0}.pc th{background:#f8fafc}.pc-scroll{overflow-x:auto}.pc a.pc-download{display:inline-block;padding:10px 18px;border:1px solid #f6bfc1;border-radius:8px;background:#fff7f7;color:#c91c23;font-weight:600;text-decoration:none}.pc label{display:block;font-weight:600;margin-bottom:10px}.pc input[type=file]{display:block;max-width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px}.pc-actions{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-top:24px}.pc button{background:#e52329;color:#fff;border:0;border-radius:9px;padding:13px 24px;font-weight:700;cursor:pointer}.pc .errorlist{color:#b91c1c;background:#fef2f2;padding:14px 20px;border-radius:8px;list-style:none}.pc :focus-visible{outline:3px solid #93c5fd;outline-offset:3px}.dark .pc{color:#e2e8f0}.dark .pc-panel{background:#111827;border-color:#374151}.dark .pc th{background:#1f2937}.dark .pc-muted{color:#cbd5e1}@media(max-width:600px){.pc-panel{padding:16px}.pc h2{font-size:21px}}
+</style>
+<div class="pc">
+<h2>Mahsulotlar konfiguratsiyasi</h2>
+<p class="pc-muted">Excel orqali mahsulot nomi va tavsifini birgalikda yangilang.</p>
+<section class="pc-panel">
+<h3>1. Namunani yuklab oling va to‘ldiring</h3>
+<a class="pc-download" href="{% url 'admin:products_product_config_template' %}">↓ Excel namunasini yuklab olish</a>
+<div class="pc-scroll"><table><thead><tr><th>smartup_id</th><th>name</th><th>description</th></tr></thead><tbody><tr><td>AD0032</td><td>Adapter Borofone DH3 3USB</td><td>Mahsulot haqida batafsil tavsif</td></tr></tbody></table></div>
+<p><strong>smartup_id</strong> — mahsulotlar ro‘yxatidagi <strong>Sap id</strong> kodi (masalan, AD0032). Bu ichki ID raqami emas.</p>
+<p><strong>name</strong> — mahsulot nomi; <strong>description</strong> — mahsulot tavsifi. Ustun nomlarini namunadagidek qoldiring.</p>
+<p class="pc-muted">Bo‘sh nom yoki tavsif mavjud qiymatni o‘zgartirmaydi. Har bir qatorda kamida bittasini to‘ldiring. Faylda yo‘q mahsulotlar, narxlar, rasmlar va qoldiqlar o‘zgarmaydi.</p>
+</section>
+<section class="pc-panel">
+<h3>2. Tayyor Excel faylni yuklang</h3>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
+{{ form.non_field_errors }}
+<label for="{{ form.file.id_for_label }}">Excel fayl (.xlsx)</label>{{ form.file }}{{ form.file.errors }}
+<p class="pc-muted">5 MB gacha · 10 000 qatorgacha. Formulalar o‘rniga oddiy matn kiriting.</p>
+<div class="pc-actions"><button type="submit">Yuklash va yangilash</button><a href="{% url 'admin:products_product_changelist' %}">Mahsulotlarga qaytish</a></div>
+<p class="pc-muted">Kod topilmasa, takrorlansa yoki faylda boshqa xato bo‘lsa, hech qanday o‘zgarish saqlanmaydi.</p>
+</form>
+</section>
+</div>
+{% endblock %}

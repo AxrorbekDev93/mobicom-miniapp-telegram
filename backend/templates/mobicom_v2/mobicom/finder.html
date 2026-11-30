@@ -1,0 +1,4 @@
+{% load mobicom_ui %}{% if user.is_authenticated and user.is_staff %}{% mobicom_catalog as mobi_catalog %}
+{{ mobi_catalog.pages|json_script:'mobi-page-catalog' }}
+<dialog id="mobi-finder" class="mobi-finder" aria-labelledby="mobi-finder-title"><div class="mobi-finder-head"><span class="material-symbols-outlined">search</span><label class="mobi-sr" for="mobi-finder-input" id="mobi-finder-title">Sahifani qidirish</label><input id="mobi-finder-input" type="search" autocomplete="off" placeholder="Sahifa nomini yozing…"><button type="button" class="mobi-icon-button" data-mobi-close-finder aria-label="Qidiruvni yopish"><span class="material-symbols-outlined">close</span></button></div><div id="mobi-finder-results" class="mobi-finder-results"></div><div class="mobi-finder-foot"><span>↑ ↓ tanlash</span><span>Enter ochish</span><span>Esc yopish</span></div></dialog>
+{% endif %}

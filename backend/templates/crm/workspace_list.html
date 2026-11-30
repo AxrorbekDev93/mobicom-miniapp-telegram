@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>CRM Workspace</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin:0; font-family:Arial, sans-serif; background:#0f172a; color:#e5e7eb; }
+        .topbar {
+            height:72px; display:flex; align-items:center; justify-content:space-between;
+            padding:0 32px; background:#111827; border-bottom:1px solid #243044;
+        }
+        .topbar h1 { margin:0; font-size:26px; }
+        .nav a {
+            color:#cbd5e1; text-decoration:none; background:#1f2937;
+            padding:10px 14px; border-radius:10px; margin-left:8px;
+        }
+        .wrap { padding:28px 32px; }
+        .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:18px; }
+        .card {
+            background:#111827; border:1px solid #243044; border-radius:18px;
+            padding:20px; text-decoration:none; color:#e5e7eb; display:block;
+        }
+        .card:hover { border-color:#ef4444; transform: translateY(-1px); }
+        .title { font-size:22px; font-weight:800; margin-bottom:14px; }
+        .stats { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 0; }
+        .stat { background:#0f172a; border:1px solid #25324a; border-radius:12px; padding:10px; }
+        .stat b { display:block; font-size:20px; color:#fff; }
+        .stat span { color:#94a3b8; font-size:13px; }
+        .meta { color:#94a3b8; font-size:14px; }
+        .btn { margin-top:14px; display:inline-block; background:#ef4444; color:white; padding:10px 14px; border-radius:10px; font-weight:700; }
+    </style>
+</head>
+<body>
+<div class="topbar">
+    <h1>CRM Workspace</h1>
+    <div class="nav">
+        <a href="/admin/">Admin panel</a>
+        <a href="/admin/crm/crmimportbatch/">CRM import</a>
+    </div>
+</div>
+
+<div class="wrap">
+    <div class="grid">
+        {% for b in batches %}
+            <a class="card" href="/admin/crm-workspace/{{ b.id }}/">
+                <div class="title">{{ b.title|default:"Nomsiz CRM" }}</div>
+                <div class="stats">
+                    <div class="stat"><b>{{ b.imported_rows }}</b><span>Jami mijoz</span></div>
+                    <div class="stat"><b>{{ b.talked_count }}</b><span>Gaplashildi</span></div>
+                    <div class="stat"><b>{{ b.problem_count }}</b><span>Muammo bor</span></div>
+                    <div class="stat"><b>{{ b.no_answer_count }}</b><span>Javob bermadi</span></div>
+                </div>
+                <div class="meta">Import sanasi: {{ b.created_at|date:"d.m.Y H:i" }}</div>
+                <span class="btn">Ishlash</span>
+            </a>
+        {% empty %}
+            <p>Hali CRM import yo‘q.</p>
+        {% endfor %}
+    </div>
+</div>
+</body>
+</html>

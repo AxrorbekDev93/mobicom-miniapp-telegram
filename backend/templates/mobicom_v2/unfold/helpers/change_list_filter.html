@@ -1,0 +1,36 @@
+{% load i18n admin_list unfold %}
+{# Mobicom: filters as a clean side sheet — header with active count + close, sections, sticky footer. #}
+<div id="changelist-filter" class="mf-sheet backdrop-blur-xs bg-base-900/80 flex inset-0 z-60 fixed {% if not cl.model_admin.list_filter_sheet %}2xl:bg-transparent 2xl:relative 2xl:block! 2xl:z-10{% endif %}" hx-preserve x-show="filterOpen">
+    <div id="changelist-filter-close" class="grow {% if not cl.model_admin.list_filter_sheet %}2xl:hidden{% endif %}" x-on:click="filterOpen = false"></div>
+
+    <aside class="mf-panel{% if not cl.model_admin.list_filter_sheet %} mf-inline{% endif %}" role="dialog" aria-label="Filtrlar">
+        <{% if cl.model_admin.list_filter_submit %}form id="filter-form" method="get"{% else %}div{% endif %} class="mf-form">
+            {% if cl.model_admin.list_filter_submit %}{% preserve_filters %}{% endif %}
+
+            <header class="mf-head">
+                <div class="mf-head-title">
+                    <span class="material-symbols-outlined">tune</span>
+                    <div><b>Filtrlar</b><small>{% if cl.has_active_filters %}Faol filtrlar bor{% else %}Natijalarni toraytiring{% endif %}</small></div>
+                </div>
+                <button type="button" class="mf-close" x-on:click="filterOpen = false" aria-label="Yopish"><span class="material-symbols-outlined">close</span></button>
+            </header>
+
+            <div class="mf-body">
+                {% for spec in cl.filter_specs %}
+                    {% admin_list_filter cl spec %}
+                {% endfor %}
+            </div>
+
+            {% if cl.model_admin.list_filter_submit or cl.is_facets_optional or cl.has_active_filters %}
+            <footer class="mf-foot">
+                {% if cl.model_admin.list_filter_submit %}<button type="submit" class="mf-btn primary">{% trans "Apply Filters" %}</button>{% endif %}
+                {% if cl.is_facets_optional %}
+                    {% if cl.add_facets %}<a class="mf-btn hidelink" href="{{ cl.remove_facet_link }}"><span class="material-symbols-outlined">visibility_off</span>Sonsiz</a>
+                    {% else %}<a class="mf-btn viewlink" href="{{ cl.add_facet_link }}"><span class="material-symbols-outlined">tag</span>Sonlar bilan</a>{% endif %}
+                {% endif %}
+                {% if cl.has_active_filters %}<a class="mf-btn danger clearall" href="{{ cl.clear_all_filters_qs }}"><span class="material-symbols-outlined">filter_alt_off</span>Tozalash</a>{% endif %}
+            </footer>
+            {% endif %}
+        </{% if cl.model_admin.list_filter_submit %}form{% else %}div{% endif %}>
+    </aside>
+</div>

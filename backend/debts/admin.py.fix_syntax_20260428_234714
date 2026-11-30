@@ -1,0 +1,311 @@
+from django.contrib import admin, messages
+from django.http import HttpResponseRedirect
+from django.shortcuts import get_object_or_404
+from django.urls import path, reverse
+from django.utils import timezone
+from django.utils.html import format_html
+
+from debts.models import (
+    DebtAuditLog,
+    DebtDispute,
+    DebtImportBatch,
+    DebtLedgerEntry,
+    DebtLimit,
+)
+
+from debts.services.telegram_flow import _send_text
+from debts.services.import_preview import DebtImportPreviewService
+from debts.services.import_execute import DebtImportExecuteService
+
+def _allowed_store_ids(request):
+    if request.user.is_superuser:
+        return None
+    return list(
+        request.user.store_accesses.filter(is_active=True).values_list("store_id", flat=True)
+    )
+
+
+class StoreRestrictedAdminMixin:
+    def get_allowed_store_ids(self, request):
+        return _allowed_store_ids(request)
+
+    def filter_by_allowed_stores(self, request, qs, store_path="store_id"):
+        store_ids = self.get_allowed_store_ids(request)
+        if store_ids is None:
+            return qs
+        if not store_ids:
+            return qs.none()
+        return qs.filter(**{f"{store_path}__in": store_ids})
+
+
+# =========================
+# DEBT LIMIT
+# =========================
+@admin.register(DebtLimit)
+class DebtLimitAdmin(StoreRestrictedAdminMixin, admin.ModelAdmin):
+    list_display = ("id", "customer", "sap_id", "limit_amount_usd", "is_active")
+    search_fields = ("sap_id", "customer__full_name", "customer__sap_id")
+    list_filter = ("is_active",)
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request).select_related("customer")
+        store_ids = self.get_allowed_store_ids(request)
+        if store_ids is None:
+            return qs
+        if not store_ids:
+            return qs.none()
+        return qs.filter(customer__debt_ledger_entries__store_id__in=store_ids).distinct()
+
+
+# =========================
+# DISPUTE ADMIN
+# =========================
+@admin.register(DebtDispute)
+class DebtDisputeAdmin(StoreRestrictedAdminMixin, admin.ModelAdmin):
+    list_display = (
+        "id",
+        "ledger_entry",
+        "customer",
+        "store",
+        "status",
+        "action_buttons",
+    )
+    search_fields = (
+        "ledger_entry__external_debt_id",
+        "ledger_entry__sap_id",
+        "customer__full_name",
+        "customer__sap_id",
+        "store__store_code",
+        "store__store_name",
+    )
+    list_filter = ("status", "store", "created_at")
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request).select_related("ledger_entry", "customer", "store")
+        return self.filter_by_allowed_stores(request, qs)
+
+    def get_urls(self):
+        urls = super().get_urls()
+        custom = [
+            path("<int:pk>/confirm/", self.admin_site.admin_view(self.confirm_view), name="debt_confirm"),
+            path("<int:pk>/cancel/", self.admin_site.admin_view(self.cancel_view), name="debt_cancel"),
+        ]
+        return custom + urls
+
+    def action_buttons(self, obj):
+        confirm_url = reverse("admin:debt_confirm", args=[obj.pk])
+        cancel_url = reverse("admin:debt_cancel", args=[obj.pk])
+
+        return format_html(
+            '<a style="background:#16a34a;color:white;padding:6px 10px;border-radius:8px;margin-right:5px;" href="{}">Tasdiqlash</a>'
+            '<a style="background:#dc2626;color:white;padding:6px 10px;border-radius:8px;" href="{}">Bekor qilish</a>',
+            confirm_url,
+            cancel_url,
+        )
+
+    action_buttons.short_description = "Actions"
+
+    def confirm_view(self, request, pk):
+        qs = self.filter_by_allowed_stores(request, DebtDispute.objects.all())
+        dispute = get_object_or_404(qs, pk=pk)
+        entry = dispute.ledger_entry
+
+        entry.status = DebtLedgerEntry.STATUS_CONFIRMED
+        entry.save(update_fields=["status"])
+
+        dispute.status = DebtDispute.STATUS_RESOLVED_CONFIRMED
+        dispute.resolved_at = timezone.now()
+        dispute.save(update_fields=["status", "resolved_at"])
+
+        DebtAuditLog.objects.create(
+            ledger_entry=entry,
+            action_type=DebtAuditLog.ACTION_CONFIRMED,
+            new_data={"resolved_by_admin": True},
+            performed_by=request.user,
+        )
+
+        if entry.customer.telegram_id:
+            _send_text(
+                entry.customer.telegram_id,
+                "Qarzdorlik tekshirildi va tasdiqlandi."
+            )
+
+        self.message_user(request, "Tasdiqlandi", level=messages.SUCCESS)
+        return HttpResponseRedirect(reverse("admin:debts_debtdispute_changelist"))
+
+    def cancel_view(self, request, pk):
+        qs = self.filter_by_allowed_stores(request, DebtDispute.objects.all())
+        dispute = get_object_or_404(qs, pk=pk)
+        entry = dispute.ledger_entry
+
+        entry.status = DebtLedgerEntry.STATUS_CANCELLED
+        entry.save(update_fields=["status"])
+
+        dispute.status = DebtDispute.STATUS_RESOLVED_CANCELLED
+        dispute.resolved_at = timezone.now()
+        dispute.save(update_fields=["status", "resolved_at"])
+
+        DebtAuditLog.objects.create(
+            ledger_entry=entry,
+            action_type=DebtAuditLog.ACTION_CANCELLED,
+            new_data={"cancelled_by_admin": True},
+            performed_by=request.user,
+        )
+
+        if entry.customer.telegram_id:
+            _send_text(
+                entry.customer.telegram_id,
+                "Qarzdorlik bekor qilindi."
+            )
+
+        self.message_user(request, "Bekor qilindi", level=messages.SUCCESS)
+        return HttpResponseRedirect(reverse("admin:debts_debtdispute_changelist"))
+
+
+# =========================
+# LEDGER
+# =========================
+@admin.register(DebtLedgerEntry)
+class DebtLedgerEntryAdmin(StoreRestrictedAdminMixin, admin.ModelAdmin):
+    list_display = ("id", "external_debt_id", "customer", "store", "tx_type", "amount_usd", "status", "tx_date")
+    search_fields = ("external_debt_id", "sap_id", "customer__full_name", "customer__sap_id", "store__store_code", "store__store_name")
+    list_filter = ("status", "tx_type", "store", "tx_date")
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request).select_related("customer", "store")
+        return self.filter_by_allowed_stores(request, qs)
+
+
+# =========================
+# IMPORT BATCH
+# =========================
+
+@admin.register(DebtImportBatch)
+class DebtImportBatchAdmin(admin.ModelAdmin):
+    list_display = ("id", "import_type", "status", "imported_rows", "action_buttons")
+    actions = ["preview_import", "execute_import"]
+
+    def get_urls(self):
+        urls = super().get_urls()
+        custom = [
+            path("<int:pk>/preview/", self.admin_site.admin_view(self.preview_view), name="debt_import_preview"),
+            path("<int:pk>/execute/", self.admin_site.admin_view(self.execute_view), name="debt_import_execute"),
+        ]
+        return custom + urls
+
+    def action_buttons(self, obj):
+        preview_url = reverse("admin:debt_import_preview", args=[obj.pk])
+        execute_url = reverse("admin:debt_import_execute", args=[obj.pk])
+        return format_html(
+            '<a style="background:#2563eb;color:white;padding:8px 12px;border-radius:8px;margin-right:6px;" href="{}">Preview</a>'
+            '<a style="background:#16a34a;color:white;padding:8px 12px;border-radius:8px;" href="{}">Import qilish</a>',
+            preview_url,
+            execute_url,
+        )
+
+    action_buttons.short_description = "Amallar"
+
+    def _run_preview(self, batch):
+        preview = DebtImportPreviewService(batch).preview()
+        batch.preview_json = preview
+        batch.total_rows = preview.get("total_rows", 0)
+        batch.valid_rows = preview.get("valid_rows", 0)
+        batch.invalid_rows = preview.get("invalid_rows", 0)
+        batch.duplicate_rows = preview.get("duplicate_rows", 0)
+        batch.imported_rows = 0
+        batch.status = DebtImportBatch.STATUS_PREVIEWED if preview.get("ok") else DebtImportBatch.STATUS_FAILED
+        batch.save(update_fields=[
+            "preview_json", "total_rows", "valid_rows",
+            "invalid_rows", "duplicate_rows", "imported_rows", "status"
+        ])
+        return preview
+
+    def preview_view(self, request, pk):
+        batch = get_object_or_404(DebtImportBatch, pk=pk)
+        preview = self._run_preview(batch)
+        if preview.get("ok"):
+            self.message_user(request, f"Batch #{batch.id}: preview tayyor. Valid rows: {batch.valid_rows}", level=messages.SUCCESS)
+        else:
+            self.message_user(request, f"Batch #{batch.id}: preview xato: {preview.get('errors', [])}", level=messages.ERROR)
+        return HttpResponseRedirect(reverse("admin:debts_debtimportbatch_changelist"))
+
+    def execute_view(self, request, pk):
+        batch = get_object_or_404(DebtImportBatch, pk=pk)
+
+        if batch.status != DebtImportBatch.STATUS_PREVIEWED:
+            preview = self._run_preview(batch)
+            if not preview.get("ok"):
+                self.message_user(request, f"Batch #{batch.id}: preview xato: {preview.get('errors', [])}", level=messages.ERROR)
+                return HttpResponseRedirect(reverse("admin:debts_debtimportbatch_changelist"))
+
+        result = DebtImportExecuteService(batch, user=request.user).execute()
+        batch.refresh_from_db()
+
+        errors = getattr(result, "errors", None) or []
+        if batch.status == DebtImportBatch.STATUS_COMPLETED and batch.imported_rows > 0:
+            self.message_user(request, f"Batch #{batch.id}: import bajarildi. {batch.imported_rows} qator import qilindi.", level=messages.SUCCESS)
+        elif errors:
+            self.message_user(request, f"Batch #{batch.id}: {errors}", level=messages.ERROR)
+        else:
+            self.message_user(request, f"Batch #{batch.id}: import bajarilmadi. Valid rows: {batch.valid_rows}, Imported rows: {batch.imported_rows}", level=messages.ERROR)
+
+        return HttpResponseRedirect(reverse("admin:debts_debtimportbatch_changelist"))
+
+    @admin.action(description="1) Faylni tekshirish / Preview")
+    def preview_import(self, request, queryset):
+        for batch in queryset:
+            self._run_preview(batch)
+        self.message_user(request, "Preview bajarildi.", level=messages.SUCCESS)
+
+    @admin.action(description="2) Importni bajarish")
+    def execute_import(self, request, queryset):
+        for batch in queryset:
+            self.execute_view(request, batch.pk)
+
+
+# =========================
+# AUDIT
+# =========================
+@admin.register(DebtAuditLog)
+class DebtAuditLogAdmin(StoreRestrictedAdminMixin, admin.ModelAdmin):
+    list_display = ("id", "ledger_entry", "customer_name", "store_name", "action_type", "performed_by", "created_at")
+    search_fields = (
+        "ledger_entry__external_debt_id",
+        "ledger_entry__sap_id",
+        "ledger_entry__customer__full_name",
+        "ledger_entry__customer__sap_id",
+        "ledger_entry__store__store_code",
+        "ledger_entry__store__store_name",
+    )
+    list_filter = ("action_type", "ledger_entry__store", "created_at")
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request).select_related(
+            "ledger_entry",
+            "ledger_entry__customer",
+            "ledger_entry__store",
+            "performed_by",
+        )
+        return self.filter_by_allowed_stores(request, qs, store_path="ledger_entry__store_id")
+
+    def customer_name(self, obj):
+        if obj.ledger_entry and obj.ledger_entry.customer:
+            return obj.ledger_entry.customer
+        return "-"
+
+    customer_name.short_description = "Customer"
+
+    def store_name(self, obj):
+        if obj.ledger_entry and obj.ledger_entry.store:
+            return obj.ledger_entry.store
+        return "-"
+
+    store_name.short_description = "Store"
+\n
+DebtLedgerEntryAdmin.external_debt_id.short_description = "Qarz ID"
+DebtLedgerEntryAdmin.customer.short_description = "Mijoz"
+DebtLedgerEntryAdmin.store.short_description = "Do‘kon"
+DebtLedgerEntryAdmin.tx_type.short_description = "Turi"
+DebtLedgerEntryAdmin.amount_usd.short_description = "Summa USD"
+DebtLedgerEntryAdmin.status.short_description = "Holat"
+DebtLedgerEntryAdmin.tx_date.short_description = "Sana"

@@ -1,0 +1,37 @@
+.home-promotions { margin: 16px 0; min-width: 0; }
+.home-promotions-viewport { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; position: relative; }
+.home-promotions-viewport::-webkit-scrollbar { display: none; }
+.home-promotions-slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
+.home-promotions-slide .first-purchases { margin: 0; width: 100%; box-sizing: border-box; }
+.home-promotions-dots { display: flex; justify-content: center; gap: 2px; margin-top: 6px; }
+.home-promotions-dots button { width: 26px; height: 26px; padding: 8px; border: 0; background: transparent; cursor: pointer; }
+.home-promotions-dots button::after { content: ''; display: block; width: 10px; height: 10px; border-radius: 50%; background: #ccd1d9; }
+.home-promotions-dots .is-active::after { background: #ed152c; }
+.home-campaign-card { position: relative; box-sizing: border-box; min-height: 156px; border-radius: 22px; overflow: hidden; padding: 18px 70px 16px 20px; background: linear-gradient(120deg, #f62e3d, #df001a 70%, #ff3545); color: #fff; box-shadow: 0 8px 18px #c510201a; }
+.home-campaign-card h2 { position: relative; margin: 0 0 10px; padding: 0; color: #fff; font-size: clamp(22px, 6vw, 32px); line-height: 1.15; font-weight: 800; overflow-wrap: anywhere; }
+.home-campaign-info { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; border: 0; border-radius: 50%; background: #fff; color: #b90019; font-size: 19px; font-weight: 700; }
+.home-campaign-phase { margin: 0 0 8px; font-size: 12px; font-weight: 600; }
+.home-campaign-digits { display: flex; gap: 12px; width: max-content; max-width: 100%; }
+.home-campaign-unit { position: relative; min-width: 34px; text-align: center; }
+.home-campaign-unit:not(:last-child)::after { content: ':'; position: absolute; top: 2px; right: -9px; font-size: 23px; font-weight: 700; }
+.home-campaign-unit strong { display: block; padding: 4px 6px; border-radius: 8px; background: #fff; color: #18202e; font-size: 22px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.home-campaign-unit span { display: block; margin-top: 4px; font-size: 10px; }
+.home-campaign-gift { position: absolute; right: -3px; bottom: -10px; font-size: 68px; transform: rotate(-9deg); pointer-events: none; }
+.home-campaign-confetti { position: absolute; right: 56px; top: 52px; font-size: 24px; color: #ffdf74; transform: rotate(14deg); }
+.home-campaign-description { white-space: pre-wrap; }
+@media (prefers-reduced-motion: reduce) { .home-promotions-viewport { scroll-behavior: auto; } }
+
+/* Match the existing first-three-purchases ticket, including the carousel height. */
+.home-promotions-viewport { align-items: flex-start; }
+.home-promotions-slide { height: 84px; }
+.home-campaign-card { height: 84px; min-height: 84px; border-radius: 16px; padding: 7px 52px 6px 20px; }
+.home-campaign-card h2 { margin: 0 0 2px; font-size: 18px; line-height: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-campaign-phase { margin: 0 0 2px; font-size: 10px; line-height: 12px; }
+.home-campaign-digits { gap: 9px; }
+.home-campaign-unit { min-width: 27px; }
+.home-campaign-unit strong { padding: 1px 4px; border-radius: 5px; font-size: 16px; line-height: 19px; }
+.home-campaign-unit span { margin-top: 1px; font-size: 8px; line-height: 9px; }
+.home-campaign-unit:not(:last-child)::after { top: 0; right: -7px; font-size: 17px; line-height: 20px; }
+.home-campaign-gift { right: 3px; bottom: 0; font-size: 40px; }
+.home-campaign-confetti { right: 37px; top: 30px; font-size: 15px; }
+.home-campaign-info { top: 7px; right: 10px; width: 22px; height: 22px; font-size: 14px; }

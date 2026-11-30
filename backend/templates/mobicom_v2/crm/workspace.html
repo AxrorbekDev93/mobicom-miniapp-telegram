@@ -1,0 +1,117 @@
+{% extends 'admin/base_site.html' %}
+{% block content %}<main class="mobi-crm-detail">
+
+<div class="top">
+    <div class="top-row">
+        <div class="title">
+            <h1>{{ batch.title|default:"CRM Workspace" }}</h1>
+            <p>Jami: {{ stats.total }} ta mijoz</p>
+        </div>
+        <div class="nav">
+            <a href="/admin/crm-workspace/">← Workspace</a>
+            <a href="/admin/">Admin panel</a>
+        </div>
+    </div>
+
+    <div class="kpis">
+        <div class="kpi"><b>{{ stats.total }}</b><span>Jami mijoz</span></div>
+        <div class="kpi"><b>{{ stats.new }}</b><span>Yangi</span></div>
+        <div class="kpi"><b>{{ stats.talked }}</b><span>Gaplashildi</span></div>
+        <div class="kpi"><b>{{ stats.no_answer }}</b><span>Javob bermadi</span></div>
+        <div class="kpi"><b>{{ stats.problem }}</b><span>Muammo bor</span></div>
+        <div class="kpi"><b>{{ stats.closed }}</b><span>Yopildi</span></div>
+    </div>
+</div>
+
+<div class="table-wrap">
+<table>
+    <thead>
+        <tr>
+            <th class="col-store">Do‘kon</th>
+            <th class="col-sap">SAP ID</th>
+            <th class="col-name">Mijoz</th>
+            <th class="col-phone">Telefon</th>
+            <th class="col-status">Status</th>
+            <th class="col-note">CRM izohi</th>
+            <th class="col-user">Mas’ul</th>
+            <th class="col-save">Holat</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}
+        <tr data-row="{{ r.id }}">
+            <td>{{ r.store_name }}</td>
+            <td>{{ r.sap_id }}</td>
+            <td>{{ r.customer_name }}</td>
+            <td>{{ r.phone }}</td>
+            <td>
+                <select data-field="status">
+                    {% for value,label in r.STATUS_CHOICES %}
+                        <option value="{{ value }}" {% if r.status == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </td>
+            <td><textarea data-field="note">{{ r.note }}</textarea></td>
+            <td class="responsible">{{ r.responsible.username|default:"-" }}</td>
+            <td class="save-state muted">-</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+
+<script>
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let cookie of cookies) {
+            cookie = cookie.trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+document.querySelectorAll("select[data-field], textarea[data-field]").forEach(function(el) {
+    el.addEventListener("change", function() {
+        const tr = el.closest("tr");
+        const rowId = tr.dataset.row;
+        const field = el.dataset.field;
+        const value = el.value;
+        const state = tr.querySelector(".save-state");
+
+        state.textContent = "Saqlanmoqda";
+        state.className = "save-state saving";
+
+        fetch(`/admin/crm-row/${rowId}/update/`, {
+            method: "POST",
+            headers: {
+                "X-CSRFToken": getCookie("csrftoken"),
+                "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: new URLSearchParams({field: field, value: value})
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.ok) {
+                tr.querySelector(".responsible").textContent = data.responsible || "-";
+                state.textContent = "Saqlandi";
+                state.className = "save-state saved";
+            } else {
+                state.textContent = "Xato";
+                state.className = "save-state error";
+            }
+        })
+        .catch(() => {
+            state.textContent = "Xato";
+            state.className = "save-state error";
+        });
+    });
+});
+</script>
+
+</main>{% endblock %}

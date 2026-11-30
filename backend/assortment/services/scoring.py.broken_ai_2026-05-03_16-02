@@ -1,0 +1,305 @@
+
+def analyze_full_year(profile):
+    history = profile.sales_history or {}
+
+    if not history:
+        return {
+            "trend": "unknown",
+            "avg": 0,
+            "max": 0,
+            "min": 0
+        }
+
+    months = sorted(history.keys())
+    values = [history[m] for m in months if history[m] is not None]
+
+    if not values:
+        return {"trend": "unknown", "avg": 0, "max": 0, "min": 0}
+
+    avg = sum(values) / len(values)
+    max_v = max(values)
+    min_v = min(values)
+
+    # trend
+    first = values[0]
+    last = values[-1]
+
+    if last > first * 1.5:
+        trend = "growing"
+    elif last < first * 0.5:
+        trend = "falling"
+    elif sum(values[-3:]) == 0:
+        trend = "dead"
+    else:
+        trend = "stable"
+
+    return {
+        "trend": trend,
+        "avg": int(avg),
+        "max": max_v,
+        "min": min_v
+    }
+
+
+
+def analyze_trend(profile):
+    history = profile.sales_history or {}
+
+    if not history:
+        return "unknown"
+
+    months = sorted(history.keys())
+    values = [history[m] for m in months]
+
+    if len(values) < 3:
+        return "unknown"
+
+    last = values[-1]
+    prev = values[-2]
+    prev2 = values[-3]
+
+    # o‘sish
+    if last > prev > prev2:
+        return "growing"
+
+    # tushish
+    if last < prev < prev2:
+        return "falling"
+
+    # o‘lik
+    if last == 0 and prev == 0 and prev2 == 0:
+        return "dead"
+
+    return "stable"
+
+
+from decimal import Decimal
+from datetime import date
+
+from django.db.models import Sum
+from django.utils import timezone
+
+from stores.models import ProductStock
+from . import __init__
+
+from assortment.models import (
+    AssortmentGlobalSettings,
+    CategoryAssortmentSettings,
+    ProductAssortmentProfile,
+)
+
+
+def clamp(value, min_value=0, max_value=10):
+    try:
+        value = Decimal(str(value))
+    except Exception:
+        value = Decimal("0")
+
+    if value < Decimal(str(min_value)):
+        return Decimal(str(min_value))
+    if value > Decimal(str(max_value)):
+        return Decimal(str(max_value))
+    return value.quantize(Decimal("0.01"))
+
+
+def get_active_global_settings():
+    settings = AssortmentGlobalSettings.objects.filter(is_active=True).order_by("-id").first()
+    if settings:
+        return settings
+
+    return AssortmentGlobalSettings.objects.create(name="Default settings", is_active=True)
+
+
+def get_product_category_name(product):
+    category = getattr(product, "category", None)
+
+    if category:
+        for field in ["name", "title"]:
+            value = getattr(category, field, None)
+            if value:
+                return str(value).strip()
+
+        return str(category).strip()
+
+    value = getattr(product, "category_name", "")
+    return str(value).strip()
+
+
+def get_category_settings(product):
+    category_name = get_product_category_name(product)
+    if not category_name:
+        return None
+
+    return CategoryAssortmentSettings.objects.filter(
+        category_name=category_name,
+        is_active=True,
+    ).first()
+
+
+def setting_value(category_settings, global_settings, field_name):
+    if category_settings:
+        value = getattr(category_settings, field_name, None)
+        if value is not None:
+            return value
+    return getattr(global_settings, field_name)
+
+
+def get_total_stock(product):
+    total = ProductStock.objects.filter(product=product).aggregate(total=Sum("quantity"))["total"]
+    return int(total or 0)
+
+
+def calculate_config_score(profile, category_settings=None):
+    data = profile.config_data or {}
+
+    if category_settings and category_settings.active_config_fields:
+        fields = category_settings.active_config_fields
+    else:
+        fields = list(data.keys())
+
+    values = []
+    for field in fields:
+        try:
+            value = Decimal(str(data.get(field, 0)))
+            if value > 0:
+                values.append(value)
+        except Exception:
+            continue
+
+    if not values:
+        return Decimal("0.00")
+
+    avg = sum(values) / Decimal(len(values))
+    return clamp(avg)
+
+
+def calculate_sales_score(profile):
+    units = Decimal(profile.monthly_units_sold or 0)
+
+    if units <= 0:
+        return Decimal("0.00")
+    if units >= 100:
+        return Decimal("10.00")
+
+    return clamp((units / Decimal("100")) * Decimal("10"))
+
+
+def calculate_margin_score(profile):
+    margin = Decimal(profile.margin_percent or 0)
+
+    if margin <= 0:
+        return Decimal("0.00")
+    if margin >= 40:
+        return Decimal("10.00")
+
+    return clamp((margin / Decimal("40")) * Decimal("10"))
+
+
+def calculate_stock_score(profile, product):
+    stock = Decimal(get_total_stock(product))
+    monthly_units = Decimal(profile.monthly_units_sold or 0)
+
+    if stock <= 0:
+        return Decimal("5.00")
+
+    if monthly_units <= 0:
+        return Decimal("0.00")
+
+    coverage_months = stock / monthly_units
+
+    if coverage_months <= Decimal("1"):
+        return Decimal("10.00")
+    if coverage_months <= Decimal("2"):
+        return Decimal("8.00")
+    if coverage_months <= Decimal("3"):
+        return Decimal("6.00")
+    if coverage_months <= Decimal("5"):
+        return Decimal("4.00")
+
+    return Decimal("2.00")
+
+
+def calculate_final_score(config_score, sales_score, margin_score, stock_score, category_settings, global_settings):
+    config_weight = Decimal(setting_value(category_settings, global_settings, "config_weight"))
+    sales_weight = Decimal(setting_value(category_settings, global_settings, "sales_weight"))
+    margin_weight = Decimal(setting_value(category_settings, global_settings, "margin_weight"))
+    stock_weight = Decimal(setting_value(category_settings, global_settings, "stock_weight"))
+
+    total_weight = config_weight + sales_weight + margin_weight + stock_weight
+    if total_weight <= 0:
+        total_weight = Decimal("100.00")
+
+    final = (
+        config_score * config_weight +
+        sales_score * sales_weight +
+        margin_score * margin_weight +
+        stock_score * stock_weight
+    ) / total_weight
+
+    return clamp(final)
+
+
+def days_since(value):
+    if not value:
+        return None
+
+    today = timezone.localdate()
+    return (today - value).days
+
+
+def calculate_status(profile, product, category_settings, global_settings):
+    if profile.manually_locked_status:
+        return profile.status
+
+    new_days = int(setting_value(category_settings, global_settings, "new_days"))
+    risk_no_sales_days = int(setting_value(category_settings, global_settings, "risk_no_sales_days"))
+    kill_no_sales_days = int(setting_value(category_settings, global_settings, "kill_no_sales_days"))
+    kill_score_below = Decimal(setting_value(category_settings, global_settings, "kill_score_below"))
+
+    stock = get_total_stock(product)
+    last_sale_days = days_since(profile.last_sale_date)
+    created_days = days_since(profile.created_at.date()) if profile.created_at else 0
+
+    if created_days is not None and created_days <= new_days and profile.monthly_units_sold == 0:
+        return ProductAssortmentProfile.STATUS_NEW
+
+    if stock > 0 and last_sale_days is not None:
+        if last_sale_days >= kill_no_sales_days and profile.final_score < kill_score_below:
+            return ProductAssortmentProfile.STATUS_KILL
+
+        if last_sale_days >= risk_no_sales_days:
+            return ProductAssortmentProfile.STATUS_RISK
+
+    if profile.final_score >= Decimal("8.00") and profile.monthly_units_sold > 0:
+        return ProductAssortmentProfile.STATUS_SCALE
+
+    if profile.final_score >= Decimal("5.00"):
+        return ProductAssortmentProfile.STATUS_OPTIMIZE
+
+    return ProductAssortmentProfile.STATUS_RISK
+
+
+
+
+
+def build_ai_recommendation(profile, product):
+    stock = get_total_stock(product)
+    data = analyze_full_year(profile)
+
+    trend = data["trend"]
+    avg = data["avg"]
+    max_v = data["max"]
+
+    if trend == "dead":
+        return "Mahsulot uzoq muddat davomida sotilmagan. Assortimentdan chiqarish yoki chegirma bilan sotish tavsiya etiladi."
+
+    if trend == "falling":
+        return f"Sotuvlar pasayish trendida (o‘rtacha: {avg} dona). Narxni pasaytirish yoki marketingni kuchaytirish kerak."
+
+    if trend == "growing":
+        return f"Sotuvlar o‘smoqda (eng yuqori: {max_v} dona). Bu mahsulotni kengaytirish va zaxirani oshirish tavsiya etiladi."
+
+    if trend == "stable":
+        return f"Sotuvlar barqaror (o‘rtacha: {avg} dona). Mahsulotni optimallashtirish orqali o‘sish berish mumkin."
+
+    return "Ma’lumot yetarli emas. Kuzatish davom ettiriladi."

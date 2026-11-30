@@ -1,0 +1,112 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+
+<div style="max-width:900px">
+
+    <h1>Mijozlar progressini Excel orqali yuklash</h1>
+
+    <p>
+        Excel ustunlari:
+        <strong>Smart up id | Isim | Nechi marotaba</strong>
+    </p>
+
+    <form method="post" enctype="multipart/form-data" style="margin:25px 0;">
+        {% csrf_token %}
+
+        <input
+            type="file"
+            name="excel_file"
+            accept=".xlsx"
+            required
+        >
+
+        <button type="submit" class="button default" style="margin-left:10px;">
+            Excelni yuklash
+        </button>
+    </form>
+
+    {% if result %}
+
+        <hr>
+
+        <h2>Import natijasi</h2>
+
+        <table>
+            <tr>
+                <th>Excel mijozlari</th>
+                <td>{{ result.total }}</td>
+            </tr>
+            <tr>
+                <th>Yangilandi</th>
+                <td>{{ result.updated }}</td>
+            </tr>
+            <tr>
+                <th>Topilmadi</th>
+                <td>{{ result.not_found|length }}</td>
+            </tr>
+            <tr>
+                <th>Xatolik</th>
+                <td>{{ result.errors|length }}</td>
+            </tr>
+        </table>
+
+        {% if result.not_found %}
+            <h2 style="margin-top:30px;">Topilmagan mijozlar</h2>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Smartup ID</th>
+                        <th>Excel ismi</th>
+                        <th>Ishlatilgan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in result.not_found %}
+                    <tr>
+                        <td>{{ item.smartup_id }}</td>
+                        <td>{{ item.name }}</td>
+                        <td>{{ item.used_count }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+
+        {% if result.errors %}
+            <h2 style="margin-top:30px;">Xatolar</h2>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Smartup ID</th>
+                        <th>Mijoz</th>
+                        <th>Telefon</th>
+                        <th>Xato</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in result.errors %}
+                    <tr>
+                        <td>{{ item.smartup_id }}</td>
+                        <td>{{ item.name }}</td>
+                        <td>{{ item.phone }}</td>
+                        <td>{{ item.error }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+
+    {% endif %}
+
+    <p style="margin-top:30px;">
+        <a href="{% url 'admin:customers_firstpurchaseprogress_changelist' %}">
+            ← Mijozlar progressiga qaytish
+        </a>
+    </p>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,12 @@
+.frequent-empty {
+  margin: 18px 19px 22px;
+  padding: 24px 20px;
+  background: #fff;
+  border: 1px solid #e7ecf0;
+  border-radius: 16px;
+  text-align: center;
+}
+.frequent-empty h2 { margin: 0 0 9px; font-size: 15px; line-height: 1.45; font-weight: 600; }
+.frequent-empty p { margin: 0; color: #667085; font-size: 12px; line-height: 1.6; }
+.frequent-recommendations { margin: 0 0 20px; }
+.frequent-recommendations > h2 { margin: 0 19px 12px; font-size: 16px; font-weight: 500; line-height: 1.4; }

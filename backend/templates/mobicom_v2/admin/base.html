@@ -1,0 +1,18 @@
+{% extends 'unfold/layouts/skeleton.html' %}
+{% load admin_list i18n unfold mobicom_ui %}
+{% block base %}
+{% mobicom_catalog as mobi_catalog %}
+<div id="page" class="mobi-shell">
+    {% if not is_popup and is_nav_sidebar_enabled %}{% block nav-sidebar %}{% include 'admin/nav_sidebar.html' %}{% endblock %}{% endif %}
+    <div id="main" class="mobi-main">
+        {% block header %}{% include 'mobicom/header.html' %}{% endblock %}
+        {% block messages %}<div class="mobi-messages">{% include 'unfold/helpers/messages.html' %}</div>{% endblock %}
+        <div class="mobi-content-wrap"><div id="content" class="mobi-content {% block coltype %}colM{% endblock %}">
+            {% if cl %}{% tab_list 'changelist' cl.opts %}{% elif opts %}{% tab_list 'changeform' opts %}{% endif %}
+            {% block content %}{% block object-tools %}{% endblock %}{{ content }}{% endblock %}
+            {% block sidebar %}{% endblock %}
+        </div></div>
+        <div class="mobi-footer">{% block footer %}{% endblock %}</div>
+    </div>
+</div>
+{% endblock %}

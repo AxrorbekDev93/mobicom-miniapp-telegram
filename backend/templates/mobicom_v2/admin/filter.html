@@ -1,0 +1,33 @@
+{% load i18n unfold mobicom_ui %}
+{# Mobicom: one filter = a custom select. The menu floats over the neighbours (absolute, under/over its own field), so it never pushes the other filters; it opens upward when there is no room below. Only one menu is open at a time. Options are links (admin filters are URL-driven). #}
+<section class="mf-group"
+         x-data="{ open: false, up: false,
+                   toggle() {
+                     if (this.open) { this.open = false; return; }
+                     window.dispatchEvent(new CustomEvent('mf-close-all'));
+                     const r = this.$refs.trigger.getBoundingClientRect();
+                     const room = (window.innerHeight - r.bottom), need = Math.min(48 + this.$refs.menu.children.length * 37, 288);
+                     this.up = room < need && r.top > need;
+                     this.open = true;
+                   } }"
+         x-on:mf-close-all.window="open = false"
+         x-on:keydown.escape.stop="open = false"
+         x-on:click.outside="open = false"
+         x-on:resize.window="open = false">
+    <h3 class="mf-group-title">{{ title|capfirst }}</h3>
+
+    {% for choice in choices %}
+        {% if choice.selected and spec.lookup_val.0 %}
+            <input type="hidden" name="{{ spec.lookup_kwarg }}" value="{{ spec.lookup_val.0 }}" />
+        {% endif %}
+    {% endfor %}
+
+    <button type="button" x-ref="trigger" class="mf-select{% for choice in choices %}{% if choice.selected and not forloop.first %} is-set{% endif %}{% endfor %}" x-on:click="toggle()" x-bind:class="{ 'is-open': open }" x-bind:aria-expanded="open" aria-haspopup="listbox">
+        <span class="mf-select-value">{% for choice in choices %}{% if choice.selected %}{{ choice.display|mobicom_choice }}{% endif %}{% endfor %}</span>
+        <span class="material-symbols-outlined mf-select-arrow">expand_more</span>
+    </button>
+
+    <div class="mf-menu" x-ref="menu" role="listbox" x-show="open" x-cloak x-bind:class="{ 'is-up': up }">
+        {% for choice in choices %}<a href="{{ choice.query_string|iriencode }}" role="option" class="mf-item{% if choice.selected %} on{% endif %}"{% if choice.selected %} aria-selected="true"{% endif %} title="{{ choice.display }}"><span>{{ choice.display|mobicom_choice }}</span>{% if choice.selected %}<span class="material-symbols-outlined">check</span>{% endif %}</a>{% endfor %}
+    </div>
+</section>

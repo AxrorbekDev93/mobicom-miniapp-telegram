@@ -1,0 +1,3 @@
+.ai-turn>div>p{white-space:pre-line;line-height:1.55;padding:10px 14px;color:#203b2b;background:#edf7f0;border-radius:12px;margin:10px 0}.ai-product-hint{min-height:88px}.ai-product-hint .ai-hint-copy>span{line-height:1.4}.ai-conversation{padding-bottom:16px}
+
+.ai-followup-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.ai-followup-actions button{padding:8px 12px;background:#e3f2e8;border:1px solid #a9cfb7;border-radius:18px;color:#086a34;font-size:12px}.ai-followup-actions button:disabled{opacity:.5}

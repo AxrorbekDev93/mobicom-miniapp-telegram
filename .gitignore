@@ -1,0 +1,50 @@
+# --- secrets: never in git (they live only in the server's .env) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+key.properties
+
+# --- Python ---
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# --- runtime data: lives only on the server, never touched by deploys ---
+backend/media/
+backend/logs/
+backend/staticfiles/
+backend/backups/
+backend/imports/
+backend/.deep-link-state/
+*.sqlite3
+*.dump
+*.sql.gz
+*.log
+
+# --- exports with customer data, price lists, archives ---
+*.xlsx
+*.xls
+*.csv
+*.zip
+*.tar.gz
+
+# --- old manual backup copies made on the server ---
+*.bak
+*.bak_*
+*.bak.*
+*.rollback*
+._*
+frontend/index.html.*
+
+# --- tools / OS ---
+node_modules/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

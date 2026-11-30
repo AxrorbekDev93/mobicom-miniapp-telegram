@@ -1,0 +1,2090 @@
+{% extends "admin/change_form.html" %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+  :root{
+    --cp-bg:#f6f8fb;
+    --cp-card:#ffffff;
+    --cp-line:#e6ebf2;
+    --cp-line-2:#eef2f7;
+    --cp-text:#0f172a;
+    --cp-muted:#64748b;
+    --cp-primary:#0f172a;
+    --cp-accent:#ef4444;
+    --cp-green:#16a34a;
+    --cp-shadow:0 10px 30px rgba(15,23,42,.06);
+  }
+
+  body.change-form #content{background:var(--cp-bg);}
+  body.change-form #content-main{width:100%;}
+
+  .cp-customer-shell{
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+  }
+
+  .cp-customer-hero{
+    background:linear-gradient(180deg,#ffffff 0%, #fbfcfe 100%);
+    border:1px solid var(--cp-line);
+    border-radius:24px;
+    box-shadow:var(--cp-shadow);
+    padding:22px;
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+  }
+
+  .cp-customer-hero-top{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:16px;
+    flex-wrap:wrap;
+  }
+
+  .cp-customer-main{
+    display:flex;
+    align-items:center;
+    gap:16px;
+    min-width:0;
+  }
+
+  .cp-customer-avatar{
+    width:58px;
+    height:58px;
+    border-radius:18px;
+    background:var(--cp-primary);
+    color:#fff;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:22px;
+    font-weight:800;
+    flex:0 0 58px;
+    text-transform:uppercase;
+  }
+
+  .cp-customer-title{
+    margin:0;
+    color:var(--cp-text);
+    font-size:26px;
+    line-height:1.15;
+    font-weight:800;
+    word-break:break-word;
+  }
+
+  .cp-customer-sub{
+    margin-top:6px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px 12px;
+    color:var(--cp-muted);
+    font-size:14px;
+  }
+
+  .cp-status{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    border:1px solid var(--cp-line);
+    background:#fff;
+    border-radius:999px;
+    padding:10px 14px;
+    font-size:13px;
+    font-weight:800;
+    color:var(--cp-text);
+    white-space:nowrap;
+  }
+
+  .cp-status-dot{
+    width:8px;
+    height:8px;
+    border-radius:50%;
+    background:var(--cp-green);
+  }
+
+  .cp-metrics{
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:14px;
+  }
+
+  .cp-metric{
+    border:1px solid var(--cp-line);
+    background:#fff;
+    border-radius:18px;
+    padding:15px 16px;
+    min-height:84px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+  }
+
+  .cp-metric-label{
+    margin-bottom:8px;
+    color:var(--cp-muted);
+    font-size:12px;
+    font-weight:800;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+  }
+
+  .cp-metric-value{
+    color:var(--cp-text);
+    font-size:19px;
+    line-height:1.25;
+    font-weight:800;
+    word-break:break-word;
+  }
+
+  .cp-tabs{
+    position:sticky;
+    top:10px;
+    z-index:40;
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    padding:12px;
+    background:rgba(246,248,251,.92);
+    backdrop-filter:blur(10px);
+    border:1px solid var(--cp-line);
+    border-radius:20px;
+    box-shadow:var(--cp-shadow);
+  }
+
+  .cp-tab-btn{
+    appearance:none;
+    border:1px solid var(--cp-line);
+    background:#fff;
+    color:var(--cp-text);
+    border-radius:14px;
+    padding:11px 16px;
+    font-size:14px;
+    font-weight:800;
+    cursor:pointer;
+    transition:.18s ease;
+  }
+
+  .cp-tab-btn.active{
+    background:var(--cp-primary);
+    border-color:var(--cp-primary);
+    color:#fff;
+    box-shadow:0 8px 16px rgba(15,23,42,.15);
+  }
+
+  .module.aligned,
+  .inline-group{
+    background:var(--cp-card) !important;
+    border:1px solid var(--cp-line) !important;
+    border-radius:22px !important;
+    box-shadow:var(--cp-shadow) !important;
+    margin:0 0 18px 0 !important;
+    overflow:hidden !important;
+  }
+
+  .module.aligned h2,
+  .inline-group h2{
+    margin:0 !important;
+    padding:20px 22px 0 22px !important;
+    background:transparent !important;
+    border:0 !important;
+    color:var(--cp-text) !important;
+    font-size:22px !important;
+    line-height:1.2 !important;
+    font-weight:800 !important;
+  }
+
+  .module.aligned .form-row{
+    border:0 !important;
+    padding:0 22px !important;
+    margin:0 0 16px 0 !important;
+  }
+
+  .module.aligned .form-row .flex-container{
+    display:grid !important;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:18px 24px;
+    align-items:start;
+  }
+
+  .aligned .fieldBox{min-width:0;}
+
+  .aligned label{
+    display:block !important;
+    margin:0 0 8px 0 !important;
+    color:#60708a !important;
+    font-size:13px !important;
+    font-weight:800 !important;
+  }
+
+  .aligned input[type="text"],
+  .aligned input[type="number"],
+  .aligned input[type="email"],
+  .aligned input[type="url"],
+  .aligned input[type="password"],
+  .aligned input[type="date"],
+  .aligned input[type="datetime-local"],
+  .aligned input[type="tel"],
+  .aligned select,
+  .aligned textarea{
+    width:100% !important;
+    min-height:48px;
+    border:1px solid var(--cp-line) !important;
+    border-radius:14px !important;
+    background:#fff !important;
+    color:var(--cp-text) !important;
+    padding:10px 14px !important;
+    box-shadow:none !important;
+    font-size:15px !important;
+  }
+
+  .aligned textarea{
+    min-height:110px;
+    resize:vertical;
+  }
+
+  .inline-group .tabular{
+    border:1px solid var(--cp-line) !important;
+    border-radius:16px !important;
+    overflow:hidden !important;
+    margin:16px 22px 22px 22px !important;
+  }
+
+  .inline-group table{
+    width:100%;
+    border-collapse:separate !important;
+    border-spacing:0 !important;
+  }
+
+  .inline-group thead th{
+    background:#f8fafc !important;
+    color:var(--cp-muted) !important;
+    font-size:12px !important;
+    font-weight:800 !important;
+    text-transform:uppercase !important;
+    letter-spacing:.04em !important;
+    border-bottom:1px solid var(--cp-line) !important;
+    padding:14px 12px !important;
+  }
+
+  .inline-group tbody td{
+    background:#fff !important;
+    border-bottom:1px solid var(--cp-line-2) !important;
+    padding:14px 12px !important;
+    color:var(--cp-text) !important;
+    vertical-align:top !important;
+  }
+
+  .cp-section-hidden{
+    display:none !important;
+  }
+
+  div.submit-row{
+    position:sticky;
+    bottom:0;
+    z-index:45;
+    margin-top:18px !important;
+    background:rgba(246,248,251,.94) !important;
+    backdrop-filter:blur(10px);
+    border:1px solid var(--cp-line) !important;
+    border-radius:18px !important;
+    box-shadow:0 12px 28px rgba(15,23,42,.08);
+    padding:14px 16px !important;
+  }
+
+  div.submit-row input,
+  div.submit-row a.deletelink{
+    min-height:44px;
+    border-radius:14px !important;
+    font-weight:800 !important;
+  }
+
+  div.submit-row a.deletelink{
+    background:var(--cp-accent) !important;
+    border:0 !important;
+  }
+
+  @media (max-width:1100px){
+    .cp-metrics{grid-template-columns:repeat(2,minmax(0,1fr));}
+  }
+
+  @media (max-width:860px){
+    .module.aligned .form-row .flex-container{
+      grid-template-columns:1fr !important;
+      gap:14px !important;
+    }
+  }
+
+  @media (max-width:640px){
+    .cp-customer-title{font-size:22px;}
+    .cp-metrics{grid-template-columns:1fr;}
+    .cp-tab-btn{width:100%;}
+  }
+
+  /* ===== DEBT PANEL FULL WIDTH FIX ===== */
+  .field-debt_panel,
+  .form-row.field-debt_panel {
+    width: 100% !important;
+    display: block !important;
+    margin: 0 !important;
+    padding: 20px 22px !important;
+    box-sizing: border-box !important;
+  }
+
+  .field-debt_panel .flex-container {
+    display: block !important;
+    width: 100% !important;
+  }
+
+  .field-debt_panel .readonly,
+  .field-debt_panel .fieldBox,
+  .field-debt_panel div.readonly {
+    width: 100% !important;
+    max-width: none !important;
+    display: block !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .field-debt_panel label {
+    display: none !important;
+  }
+
+
+  /* ===== CUSTOMER DEBT PANEL REDESIGN ===== */
+  .form-row:has(.field-debt_panel),
+  .form-row:has(#mcDebtPanel),
+  .field-debt_panel {
+    width: 100% !important;
+    max-width: none !important;
+    display: block !important;
+    grid-column: 1 / -1 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .form-row:has(.field-debt_panel) .flex-container,
+  .form-row:has(#mcDebtPanel) .flex-container,
+  .field-debt_panel,
+  .field-debt_panel .readonly,
+  .field-debt_panel .fieldBox {
+    width: 100% !important;
+    max-width: none !important;
+    display: block !important;
+  }
+
+  .field-debt_panel label,
+  .form-row:has(#mcDebtPanel) label {
+    display: none !important;
+  }
+
+  #mcDebtPanel {
+    width: 100% !important;
+    max-width: none !important;
+    box-sizing: border-box;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 22px;
+    padding: 24px;
+  }
+
+  .mc-debt-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(240px, 1fr));
+    gap: 18px;
+    margin-bottom: 24px;
+  }
+
+  .mc-debt-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 20px;
+    padding: 22px;
+    min-height: 135px;
+    background: linear-gradient(180deg, #fff 0%, #f8fafc 100%);
+  }
+
+  .mc-debt-label {
+    font-size: 12px;
+    font-weight: 800;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    margin-bottom: 10px;
+  }
+
+  .mc-debt-value {
+    font-size: 42px;
+    line-height: 1;
+    font-weight: 900;
+    color: #0f172a;
+  }
+
+  .mc-debt-unit {
+    margin-top: 8px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #475569;
+  }
+
+  .mc-debt-status {
+    font-size: 24px;
+    line-height: 1.25;
+    font-weight: 900;
+    color: #0f172a;
+  }
+
+  .mc-debt-title {
+    font-size: 20px;
+    font-weight: 900;
+    color: #0f172a;
+    margin: 8px 0 14px;
+  }
+
+  .mc-debt-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #e5e7eb;
+    border-radius: 18px;
+  }
+
+  .mc-debt-table {
+    width: 100%;
+    min-width: 900px;
+    border-collapse: collapse;
+    background: #fff;
+  }
+
+  .mc-debt-table th {
+    text-align: left;
+    padding: 14px 16px;
+    background: #f8fafc;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 13px;
+    font-weight: 900;
+    color: #475569;
+  }
+
+  .mc-debt-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid #eef2f7;
+    font-size: 14px;
+    font-weight: 650;
+    color: #334155;
+  }
+
+  .mc-debt-table tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .mc-debt-badge {
+    display: inline-flex;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 900;
+    background: #f1f5f9;
+    color: #0f172a;
+  }
+
+  .mc-debt-badge.debt { background:#fee2e2; color:#991b1b; }
+  .mc-debt-badge.payment { background:#dcfce7; color:#166534; }
+
+  @media (max-width: 1100px) {
+    .mc-debt-kpis { grid-template-columns: 1fr; }
+    .mc-debt-value { font-size: 34px; }
+  }
+
+</style>
+
+<style>
+  #mcDebtPanel{
+    width:100% !important;
+    max-width:none !important;
+  }
+
+  #mcDebtPanel .mc-debt-kpis{
+    grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  }
+
+  #mcDebtPanelMount{
+    width:100%;
+    max-width:none;
+    margin-top:18px;
+  }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const panel = document.getElementById('mcDebtPanel');
+  const tabs = document.querySelector('.cp-tabs');
+  if (!panel || !tabs) return;
+
+  const mount = document.createElement('div');
+  mount.id = 'mcDebtPanelMount';
+  mount.setAttribute('data-cp-section', 'debt');
+  mount.appendChild(panel);
+  tabs.insertAdjacentElement('afterend', mount);
+
+  const oldModule = document.querySelector('.form-row.field-debt_panel')?.closest('.module');
+  if (oldModule) oldModule.style.display = 'none';
+
+  function showDebtOnly(tabName){
+    mount.style.display = tabName === 'debt' ? 'block' : 'none';
+  }
+
+  document.querySelectorAll('.cp-tab-btn').forEach(btn => {
+    btn.addEventListener('click', function(){
+      showDebtOnly(btn.getAttribute('data-cp-tab'));
+    });
+  });
+
+  showDebtOnly('profile');
+});
+</script>
+
+
+<style>
+/* SMARTUP-LIKE CLEAN TABLES */
+.inline-group{
+  background:#fff!important;
+  border:1px solid #dfe3ea!important;
+  border-radius:10px!important;
+  box-shadow:none!important;
+  overflow:hidden!important;
+  margin:18px 0!important;
+}
+.inline-group h2{
+  padding:12px 16px!important;
+  margin:0!important;
+  background:#f5f6f8!important;
+  border-bottom:1px solid #dfe3ea!important;
+  font-size:16px!important;
+}
+.inline-group .tabular{border:0!important;overflow-x:auto!important}
+.inline-group table{
+  width:100%!important;
+  border-collapse:collapse!important;
+  table-layout:auto!important;
+}
+.inline-group th{
+  background:#f7f8fa!important;
+  border-bottom:1px solid #dfe3ea!important;
+  padding:9px 12px!important;
+  font-size:12px!important;
+  color:#374151!important;
+  white-space:nowrap!important;
+}
+.inline-group td{
+  border-bottom:1px solid #edf0f4!important;
+  padding:9px 12px!important;
+  font-size:13px!important;
+  color:#111827!important;
+  vertical-align:middle!important;
+}
+.inline-group .original,
+.inline-group td.original,
+.inline-group th.original,
+.inline-group td.delete,
+.inline-group th.delete{
+  display:none!important;
+}
+.inline-group .readonly,
+.inline-group input,
+.inline-group select{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  padding:0!important;
+  min-height:0!important;
+  font-size:13px!important;
+}
+</style>
+
+
+<style>
+/* ===== CLEAN PROFILE TAB DESIGN ===== */
+.cp-section-hidden{display:none!important;}
+
+.module.aligned{
+  background:#fff!important;
+  border:1px solid #e5e7eb!important;
+  border-radius:16px!important;
+  box-shadow:none!important;
+  overflow:hidden!important;
+  margin:18px 0!important;
+}
+
+.module.aligned h2{
+  background:#f8fafc!important;
+  border-bottom:1px solid #e5e7eb!important;
+  padding:14px 18px!important;
+  margin:0!important;
+  font-size:16px!important;
+  font-weight:800!important;
+  color:#0f172a!important;
+}
+
+.module.aligned .form-row{
+  padding:16px 18px!important;
+  margin:0!important;
+  border-bottom:1px solid #eef2f7!important;
+}
+
+.module.aligned .form-row:last-child{
+  border-bottom:0!important;
+}
+
+.module.aligned .form-row .flex-container{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:18px 24px!important;
+}
+
+.module.aligned .fieldBox,
+.module.aligned .form-row > div{
+  background:transparent!important;
+  border:0!important;
+  padding:0!important;
+  min-width:0!important;
+}
+
+.module.aligned label{
+  display:block!important;
+  margin:0 0 7px!important;
+  font-size:12px!important;
+  font-weight:800!important;
+  color:#64748b!important;
+}
+
+.module.aligned input,
+.module.aligned select,
+.module.aligned textarea,
+.module.aligned .readonly{
+  width:100%!important;
+  min-height:42px!important;
+  border:1px solid #e5e7eb!important;
+  border-radius:12px!important;
+  background:#fff!important;
+  padding:9px 12px!important;
+  box-shadow:none!important;
+  font-size:14px!important;
+  color:#0f172a!important;
+  box-sizing:border-box!important;
+}
+
+.module.aligned input[type="checkbox"]{
+  width:auto!important;
+  min-height:auto!important;
+}
+
+.field-customer_kpis{
+  display:none!important;
+}
+
+@media(max-width:1100px){
+  .module.aligned .form-row .flex-container{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+}
+
+@media(max-width:700px){
+  .module.aligned .form-row .flex-container{
+    grid-template-columns:1fr!important;
+  }
+}
+</style>
+
+
+<!-- view_hero_fix_inside_block -->
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  const v = {
+    full_name: "{{ original.full_name|default:'—'|escapejs }}",
+    first: "{{ original.full_name|default:'M'|first|escapejs }}",
+    sap_id: "{{ original.sap_id|default:'—'|escapejs }}",
+    phone: "{{ original.phone|default:'—'|escapejs }}",
+    store: "{{ original.store_name|default:'—'|escapejs }}",
+    telegram_id: "{{ original.telegram_id|default:'—'|escapejs }}",
+    region: "{{ original.region|default:'—'|escapejs }}",
+    price_type: "{{ original.price_type|default:'—'|escapejs }}",
+    discount: "{{ original.personal_discount_percent|default:'0.00'|escapejs }}",
+    status: "{{ original.status|default:'—'|escapejs }}"
+  };
+
+  function applyHero(){
+    const title = document.querySelector('.cp-customer-title');
+    if (title) title.textContent = v.full_name;
+
+    const avatar = document.querySelector('.cp-customer-avatar');
+    if (avatar) avatar.textContent = v.first || 'M';
+
+    const sub = document.querySelector('.cp-customer-sub');
+    if (sub) {
+      sub.innerHTML =
+        '<span>SAP: ' + v.sap_id + '</span>' +
+        '<span>Telefon: ' + v.phone + '</span>' +
+        "<span>Do'kon: " + v.store + '</span>';
+    }
+
+    const status = document.querySelector('.cp-status');
+    if (status) status.innerHTML = '<span class="cp-status-dot"></span>Status: ' + v.status;
+
+    document.querySelectorAll('.cp-metric').forEach(function(card){
+      const label = (card.querySelector('.cp-metric-label')?.textContent || '').trim().toLowerCase();
+      const value = card.querySelector('.cp-metric-value');
+      if (!value) return;
+
+      if (label.includes('telegram')) value.textContent = v.telegram_id;
+      if (label.includes('region')) value.textContent = v.region;
+      if (label.includes('narx')) value.textContent = v.price_type;
+      if (label.includes('chegirma')) value.textContent = v.discount;
+    });
+
+    const edit = document.querySelector('.mc-pd-edit');
+    const hasSave = !!document.querySelector('input[name="_save"]');
+    if (edit && !hasSave) edit.style.display = 'none';
+  }
+
+  applyHero();
+  setTimeout(applyHero, 300);
+  setTimeout(applyHero, 1000);
+});
+</script>
+
+{% endblock %}
+
+{% block content %}
+<div class="cp-customer-shell">
+  <div class="cp-customer-hero">
+    <div class="cp-customer-hero-top">
+      <div class="cp-customer-main">
+        <div class="cp-customer-avatar" id="cpCustomerAvatar">C</div>
+        <div>
+          <h1 class="cp-customer-title" id="cpCustomerName">Customer profile</h1>
+          <div class="cp-customer-sub">
+            <span id="cpCustomerSap">SAP: —</span>
+            <span id="cpCustomerPhone">Telefon: —</span>
+            <span id="cpCustomerStore">Do'kon: —</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="cp-status">
+        <span class="cp-status-dot"></span>
+        <span id="cpCustomerStatus">Status: —</span>
+      </div>
+    </div>
+
+    <div class="cp-metrics">
+      <div class="cp-metric">
+        <div class="cp-metric-label">Telegram ID</div>
+        <div class="cp-metric-value" id="cpMetricTelegram">—</div>
+      </div>
+      <div class="cp-metric">
+        <div class="cp-metric-label">Region</div>
+        <div class="cp-metric-value" id="cpMetricRegion">—</div>
+      </div>
+      <div class="cp-metric">
+        <div class="cp-metric-label">Narx turi</div>
+        <div class="cp-metric-value" id="cpMetricPriceType">—</div>
+      </div>
+      <div class="cp-metric">
+        <div class="cp-metric-label">Shaxsiy chegirma</div>
+        <div class="cp-metric-value" id="cpMetricDiscount">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cp-tabs">
+    <button type="button" class="cp-tab-btn active" data-cp-tab="profile">Profil</button>
+    <button type="button" class="cp-tab-btn" data-cp-tab="debt">Qarzdorlik</button>
+    <button type="button" class="cp-tab-btn" data-cp-tab="logs">Loglar</button>
+    <button type="button" class="cp-tab-btn" data-cp-tab="orders">Buyurtmalar</button>
+    <button type="button" class="cp-tab-btn" data-cp-tab="miniapp">Mini App faolligi</button>
+  </div>
+
+  <div id="miniapp_activity_direct_panel" data-cp-section="miniapp" style="display:none;">
+    {{ miniapp_activity_html|safe }}
+  </div>
+
+  <div style="display:none;">
+  </div>
+
+  {{ block.super }}
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  function getFieldValue(names) {
+    for (const name of names) {
+      const el = document.querySelector('[name="' + name + '"]');
+      if (!el) continue;
+
+      if (el.type === 'checkbox') return el.checked ? 'Yes' : 'No';
+
+      if (el.tagName === 'SELECT') {
+        const opt = el.options[el.selectedIndex];
+        const txt = opt ? opt.text.trim() : '';
+        if (txt) return txt;
+      }
+
+      const val = (el.value || '').trim();
+      if (val) return val;
+    }
+    return '—';
+  }
+
+  function setText(id, val) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val || '—';
+  }
+
+  const fullName = getFieldValue(['full_name', 'name']);
+  const sapId = getFieldValue(['sap_id']);
+  const phone = getFieldValue(['phone']);
+  const telegramId = getFieldValue(['telegram_id']);
+  const status = getFieldValue(['status']);
+  const storeName = getFieldValue(['store_name', 'store']);
+  const region = getFieldValue(['region']);
+  const priceType = getFieldValue(['price_type']);
+  const discount = getFieldValue(['personal_discount_percent']);
+
+  setText('cpCustomerName', fullName);
+  setText('cpCustomerSap', 'SAP: ' + sapId);
+  setText('cpCustomerPhone', 'Telefon: ' + phone);
+  setText('cpCustomerStore', "Do'kon: " + storeName);
+  setText('cpCustomerStatus', 'Status: ' + status);
+  setText('cpMetricTelegram', telegramId);
+  setText('cpMetricRegion', region);
+  setText('cpMetricPriceType', priceType);
+  setText('cpMetricDiscount', discount !== '—' ? discount + '%' : '—');
+
+  const avatar = document.getElementById('cpCustomerAvatar');
+  if (avatar) {
+    const source = (fullName !== '—' ? fullName : sapId);
+    avatar.textContent = source && source[0] ? source[0].toUpperCase() : 'C';
+  }
+
+  const blocks = Array.from(document.querySelectorAll('#content-main .module, #content-main .inline-group'))
+    .filter(function (el) {
+      return !el.classList.contains('submit-row');
+    });
+
+  function normalize(text) {
+    return (text || '').trim().toLowerCase();
+  }
+
+  function detectSection(block) {
+    const titleEl = block.querySelector('h2');
+    const title = normalize(titleEl ? titleEl.textContent : '');
+
+    if (
+      title.includes("qo'shimcha") ||
+      title.includes("qo‘shimcha") ||
+      title.includes("additional")
+    ) {
+      return 'extra';
+    }
+
+    if (title.includes('qarzdorlik') || title.includes('debt')) {
+      return 'debt';
+    }
+
+    if (title.includes('timeline') || title.includes('log')) {
+      return 'logs';
+    }
+
+    if (title.includes('buyurtma') || title.includes('order')) {
+      return 'orders';
+    }
+
+    return 'profile';
+  }
+
+  blocks.forEach(function (block) {
+    const section = detectSection(block);
+    block.setAttribute('data-cp-section', section);
+
+    if (section === 'extra') {
+      block.classList.add('cp-section-hidden');
+    }
+  });
+
+  const tabs = Array.from(document.querySelectorAll('.cp-tab-btn'));
+
+  function activateTab(tabName) {
+    tabs.forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-cp-tab') === tabName);
+    });
+
+    blocks.forEach(function (block) {
+      const section = block.getAttribute('data-cp-section') || 'profile';
+
+      if (section === 'extra') {
+        block.classList.add('cp-section-hidden');
+        return;
+      }
+
+      block.classList.toggle('cp-section-hidden', section !== tabName);
+    });
+  }
+
+  tabs.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      activateTab(btn.getAttribute('data-cp-tab'));
+    });
+  });
+
+  activateTab('profile');
+});
+</script>
+
+<style>
+  #mcDebtPanel{
+    width:100% !important;
+    max-width:none !important;
+  }
+
+  #mcDebtPanel .mc-debt-kpis{
+    grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  }
+
+  #mcDebtPanelMount{
+    width:100%;
+    max-width:none;
+    margin-top:18px;
+  }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const panel = document.getElementById('mcDebtPanel');
+  const tabs = document.querySelector('.cp-tabs');
+  if (!panel || !tabs) return;
+
+  const mount = document.createElement('div');
+  mount.id = 'mcDebtPanelMount';
+  mount.setAttribute('data-cp-section', 'debt');
+  mount.appendChild(panel);
+  tabs.insertAdjacentElement('afterend', mount);
+
+  const oldModule = document.querySelector('.form-row.field-debt_panel')?.closest('.module');
+  if (oldModule) oldModule.style.display = 'none';
+
+  function showDebtOnly(tabName){
+    mount.style.display = tabName === 'debt' ? 'block' : 'none';
+  }
+
+  document.querySelectorAll('.cp-tab-btn').forEach(btn => {
+    btn.addEventListener('click', function(){
+      showDebtOnly(btn.getAttribute('data-cp-tab'));
+    });
+  });
+
+  showDebtOnly('profile');
+});
+</script>
+
+
+<style>
+/* PROFILE FINAL OVERRIDE */
+body.change-form .module.aligned{
+  box-shadow:none!important;
+  border:1px solid #dfe3ea!important;
+  border-radius:10px!important;
+  background:#fff!important;
+  margin:14px 0!important;
+}
+
+body.change-form .module.aligned h2{
+  background:#f5f6f8!important;
+  border-bottom:1px solid #dfe3ea!important;
+  padding:12px 16px!important;
+  font-size:15px!important;
+  font-weight:800!important;
+}
+
+body.change-form .module.aligned .form-row{
+  padding:12px 16px!important;
+  margin:0!important;
+  border-bottom:1px solid #edf0f4!important;
+}
+
+body.change-form .module.aligned .form-row .flex-container{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:16px!important;
+}
+
+body.change-form .module.aligned .fieldBox{
+  padding:0!important;
+  background:transparent!important;
+  border:0!important;
+}
+
+body.change-form .module.aligned label{
+  font-size:12px!important;
+  font-weight:700!important;
+  color:#64748b!important;
+  margin-bottom:6px!important;
+}
+
+body.change-form .module.aligned input,
+body.change-form .module.aligned select,
+body.change-form .module.aligned .readonly{
+  min-height:38px!important;
+  border:1px solid #dfe3ea!important;
+  border-radius:8px!important;
+  background:#fff!important;
+  padding:8px 10px!important;
+  font-size:14px!important;
+  box-shadow:none!important;
+}
+
+body.change-form .field-customer_kpis{
+  display:none!important;
+}
+</style>
+
+
+<style>
+/* ===== PROFILE PRO CARD UI ===== */
+body.change-form .module.aligned[data-cp-section="profile"]{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  margin:18px 0!important;
+  overflow:visible!important;
+}
+
+body.change-form .module.aligned[data-cp-section="profile"] h2{
+  background:transparent!important;
+  border:0!important;
+  padding:6px 2px 14px!important;
+  font-size:18px!important;
+  font-weight:900!important;
+  color:#0f172a!important;
+}
+
+body.change-form .module.aligned[data-cp-section="profile"] .form-row{
+  background:#fff!important;
+  border:1px solid #e5e7eb!important;
+  border-radius:18px!important;
+  padding:18px!important;
+  margin:0 0 14px!important;
+  box-shadow:0 8px 22px rgba(15,23,42,.035)!important;
+}
+
+body.change-form .module.aligned[data-cp-section="profile"] .form-row .flex-container{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:16px!important;
+}
+
+body.change-form .module.aligned[data-cp-section="profile"] .fieldBox{
+  background:#f8fafc!important;
+  border:1px solid #eef2f7!important;
+  border-radius:14px!important;
+  padding:14px!important;
+}
+
+body.change-form .module.aligned[data-cp-section="profile"] label{
+  display:block!important;
+  margin:0 0 8px!important;
+  font-size:11px!important;
+  font-weight:900!important;
+  color:#64748b!important;
+  text-transform:uppercase!important;
+  letter-spacing:.04em!important;
+}
+
+body.change-form .module.aligned[data-cp-section="profile"] input,
+body.change-form .module.aligned[data-cp-section="profile"] select,
+body.change-form .module.aligned[data-cp-section="profile"] .readonly{
+  width:100%!important;
+  min-height:36px!important;
+  border:0!important;
+  background:transparent!important;
+  padding:0!important;
+  box-shadow:none!important;
+  color:#0f172a!important;
+  font-size:17px!important;
+  font-weight:800!important;
+}
+
+body.change-form .module.aligned[data-cp-section="profile"] input[type="checkbox"]{
+  width:auto!important;
+  min-height:auto!important;
+  transform:scale(1.15);
+}
+
+body.change-form .field-customer_kpis{
+  display:none!important;
+}
+
+@media(max-width:1100px){
+  body.change-form .module.aligned[data-cp-section="profile"] .form-row .flex-container{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+}
+@media(max-width:700px){
+  body.change-form .module.aligned[data-cp-section="profile"] .form-row .flex-container{
+    grid-template-columns:1fr!important;
+  }
+}
+</style>
+
+
+<style>
+/* PROFILE CUSTOM PANEL */
+#mcProfilePanel{
+  background:#fff;
+  border:1px solid #e5e7eb;
+  border-radius:22px;
+  padding:24px;
+  margin-top:18px;
+}
+.mc-profile-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:16px;
+}
+.mc-profile-card{
+  background:#f8fafc;
+  border:1px solid #eef2f7;
+  border-radius:16px;
+  padding:18px;
+}
+.mc-profile-label{
+  font-size:12px;
+  font-weight:900;
+  color:#64748b;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+  margin-bottom:8px;
+}
+.mc-profile-value{
+  font-size:18px;
+  font-weight:800;
+  color:#0f172a;
+}
+.mc-profile-title{
+  font-size:22px;
+  font-weight:900;
+  color:#0f172a;
+  margin-bottom:18px;
+}
+@media(max-width:900px){
+  .mc-profile-grid{grid-template-columns:1fr;}
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  const tabs = document.querySelector('.cp-tabs');
+  if (!tabs || document.getElementById('mcProfilePanel')) return;
+
+  function val(name){
+    const el = document.querySelector('[name="'+name+'"]');
+    if (!el) return '—';
+    if (el.type === 'checkbox') return el.checked ? 'Aktiv' : 'Aktiv emas';
+    if (el.tagName === 'SELECT') {
+      const opt = el.options[el.selectedIndex];
+      return opt ? opt.text.trim() : '—';
+    }
+    return (el.value || '—').trim();
+  }
+
+  const html = `
+    <div id="mcProfilePanel" data-cp-section="profile">
+      <div class="mc-profile-title">Mijoz profili</div>
+      <div class="mc-profile-grid">
+        <div class="mc-profile-card"><div class="mc-profile-label">Mijoz</div><div class="mc-profile-value">${val('full_name')}</div></div>
+        <div class="mc-profile-card"><div class="mc-profile-label">Telefon</div><div class="mc-profile-value">${val('phone')}</div></div>
+        <div class="mc-profile-card"><div class="mc-profile-label">SAP ID</div><div class="mc-profile-value">${val('sap_id')}</div></div>
+        <div class="mc-profile-card"><div class="mc-profile-label">Telegram ID</div><div class="mc-profile-value">${val('telegram_id')}</div></div>
+        <div class="mc-profile-card"><div class="mc-profile-label">Status</div><div class="mc-profile-value">${val('status')}</div></div>
+        <div class="mc-profile-card"><div class="mc-profile-label">Holati</div><div class="mc-profile-value">${val('is_active')}</div></div>
+        <div class="mc-profile-card"><div class="mc-profile-label">Do‘kon</div><div class="mc-profile-value">${val('store_select')}</div></div>
+        <div class="mc-profile-card"><div class="mc-profile-label">Hudud</div><div class="mc-profile-value">${val('region')}</div></div>
+        <div class="mc-profile-card"><div class="mc-profile-label">Narx turi</div><div class="mc-profile-value">${val('price_type')}</div></div>
+      </div>
+    </div>
+  `;
+
+  tabs.insertAdjacentHTML('afterend', html);
+
+  document.querySelectorAll('.module.aligned[data-cp-section="profile"]').forEach(el => {
+    el.style.display = 'none';
+  });
+
+  function show(tab){
+    const p = document.getElementById('mcProfilePanel');
+    if (p) p.style.display = tab === 'profile' ? 'block' : 'none';
+  }
+
+  document.querySelectorAll('.cp-tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => show(btn.getAttribute('data-cp-tab')));
+  });
+
+  show('profile');
+});
+</script>
+
+
+<style>
+/* PROFILE EDIT PANEL */
+#mcProfileEditPanel{
+  background:#fff;
+  border:1px solid #e5e7eb;
+  border-radius:22px;
+  padding:24px;
+  margin-top:18px;
+}
+.mc-edit-title{
+  font-size:22px;
+  font-weight:900;
+  color:#0f172a;
+  margin-bottom:18px;
+}
+.mc-edit-section{
+  margin-bottom:22px;
+}
+.mc-edit-section-title{
+  font-size:14px;
+  font-weight:900;
+  color:#64748b;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+  margin-bottom:12px;
+}
+.mc-edit-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:16px;
+}
+.mc-edit-slot{
+  background:#f8fafc;
+  border:1px solid #eef2f7;
+  border-radius:16px;
+  padding:14px;
+}
+.mc-edit-slot label{
+  display:block!important;
+  font-size:12px!important;
+  font-weight:900!important;
+  color:#64748b!important;
+  margin-bottom:8px!important;
+}
+.mc-edit-slot input,
+.mc-edit-slot select,
+.mc-edit-slot .readonly{
+  width:100%!important;
+  min-height:40px!important;
+  border:0!important;
+  background:transparent!important;
+  padding:0!important;
+  font-size:16px!important;
+  font-weight:700!important;
+  color:#0f172a!important;
+  box-shadow:none!important;
+}
+.mc-edit-slot input[type="checkbox"]{
+  width:auto!important;
+  min-height:auto!important;
+}
+@media(max-width:900px){
+  .mc-edit-grid{grid-template-columns:1fr;}
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  const profilePanel = document.getElementById('mcProfilePanel');
+  if (!profilePanel || document.getElementById('mcProfileEditPanel')) return;
+
+  const edit = document.createElement('div');
+  edit.id = 'mcProfileEditPanel';
+  edit.setAttribute('data-cp-section', 'profile');
+  edit.innerHTML = `
+    <div class="mc-edit-title">Mijoz ma’lumotlarini tahrirlash</div>
+    <div class="mc-edit-section">
+      <div class="mc-edit-section-title">Asosiy ma’lumotlar</div>
+      <div class="mc-edit-grid" id="mcEditMain"></div>
+    </div>
+    <div class="mc-edit-section">
+      <div class="mc-edit-section-title">Biriktirish</div>
+      <div class="mc-edit-grid" id="mcEditStore"></div>
+    </div>
+    <div class="mc-edit-section">
+      <div class="mc-edit-section-title">Sana</div>
+      <div class="mc-edit-grid" id="mcEditDate"></div>
+    </div>
+  `;
+
+  profilePanel.insertAdjacentElement('afterend', edit);
+
+
+  // Disabled old moveField block.
+  // Reason: it conflicted with Profile details move() and caused empty POST / unsaved changes.
+
+
+  document.querySelectorAll('.module.aligned[data-cp-section="profile"]').forEach(el => {
+    el.style.display = 'none';
+  });
+
+  function show(tab){
+    edit.style.display = tab === 'profile' ? 'block' : 'none';
+  }
+
+  document.querySelectorAll('.cp-tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => show(btn.getAttribute('data-cp-tab')));
+  });
+
+  show('profile');
+});
+</script>
+
+
+<style>
+/* ===== PROFILE DETAILS FINAL DESIGN ===== */
+#mcProfilePanel,
+#mcProfileEditPanel{
+  display:none!important;
+}
+
+#mcProfileDetails{
+  background:#fff;
+  border:1px solid #e5e7eb;
+  border-radius:22px;
+  padding:28px 30px;
+  margin-top:18px;
+}
+
+.mc-pd-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  border-bottom:1px solid #eef2f7;
+  padding-bottom:18px;
+  margin-bottom:24px;
+}
+
+.mc-pd-title{
+  font-size:26px;
+  font-weight:900;
+  color:#0f172a;
+}
+
+.mc-pd-edit{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-size:17px;
+  font-weight:700;
+  color:#0f172a;
+}
+
+.mc-pd-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:30px 42px;
+}
+
+.mc-pd-item{
+  display:grid;
+  grid-template-columns:42px minmax(0,1fr);
+  gap:14px;
+  align-items:start;
+  min-height:72px;
+}
+
+.mc-pd-icon{
+  width:34px;
+  height:34px;
+  border:1.5px solid #111827;
+  border-radius:12px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:16px;
+  color:#111827;
+  margin-top:3px;
+}
+
+.mc-pd-label{
+  font-size:15px;
+  color:#64748b;
+  font-weight:600;
+  margin-bottom:5px;
+}
+
+.mc-pd-slot label{
+  display:none!important;
+}
+
+.mc-pd-slot input,
+.mc-pd-slot select,
+.mc-pd-slot textarea,
+.mc-pd-slot .readonly{
+  width:100%!important;
+  border:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  padding:0!important;
+  min-height:0!important;
+  font-size:20px!important;
+  font-weight:700!important;
+  color:#020617!important;
+}
+
+.mc-pd-slot input[type="checkbox"]{
+  width:auto!important;
+  transform:scale(1.15);
+}
+
+.mc-pd-slot .fieldBox{
+  padding:0!important;
+  border:0!important;
+  background:transparent!important;
+}
+
+@media(max-width:1100px){
+  .mc-pd-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(max-width:760px){
+  .mc-pd-grid{grid-template-columns:1fr;}
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  if (document.getElementById('mcProfileDetails')) return;
+
+  const tabs = document.querySelector('.cp-tabs');
+  if (!tabs) return;
+
+  const panel = document.createElement('div');
+  panel.id = 'mcProfileDetails';
+  panel.setAttribute('data-cp-section', 'profile');
+
+  panel.innerHTML = `
+    <div class="mc-pd-head">
+      <div class="mc-pd-title">Profile details</div>
+      <div class="mc-pd-edit">✎ Edit</div>
+    </div>
+    <div class="mc-pd-grid">
+      <div class="mc-pd-item"><div class="mc-pd-icon">👤</div><div><div class="mc-pd-label">Full Name</div><div class="mc-pd-slot" id="pd_full_name"></div></div></div>
+      <div class="mc-pd-item"><div class="mc-pd-icon">☎</div><div><div class="mc-pd-label">Phone</div><div class="mc-pd-slot" id="pd_phone"></div></div></div>
+      <div class="mc-pd-item"><div class="mc-pd-icon">#</div><div><div class="mc-pd-label">SAP ID</div><div class="mc-pd-slot" id="pd_sap_id"></div></div></div>
+
+      <div class="mc-pd-item"><div class="mc-pd-icon">ID</div><div><div class="mc-pd-label">Telegram ID</div><div class="mc-pd-slot" id="pd_telegram_id"></div></div></div>
+      <div class="mc-pd-item"><div class="mc-pd-icon">✓</div><div><div class="mc-pd-label">Status</div><div class="mc-pd-slot" id="pd_status"></div></div></div>
+      <div class="mc-pd-item"><div class="mc-pd-icon">●</div><div><div class="mc-pd-label">Active</div><div class="mc-pd-slot" id="pd_is_active"></div></div></div>
+
+      <div class="mc-pd-item"><div class="mc-pd-icon">🏬</div><div><div class="mc-pd-label">Store</div><div class="mc-pd-slot" id="pd_store_select"></div></div></div>
+      <div class="mc-pd-item"><div class="mc-pd-icon">⌖</div><div><div class="mc-pd-label">Region</div><div class="mc-pd-slot" id="pd_region"></div></div></div>
+      <div class="mc-pd-item"><div class="mc-pd-icon">$</div><div><div class="mc-pd-label">Price type</div><div class="mc-pd-slot" id="pd_price_type"></div></div></div>
+
+      <div class="mc-pd-item"><div class="mc-pd-icon">%</div><div><div class="mc-pd-label">Personal discount</div><div class="mc-pd-slot" id="pd_personal_discount_percent"></div></div></div>
+      <div class="mc-pd-item"><div class="mc-pd-icon">🏷</div><div><div class="mc-pd-label">Store name</div><div class="mc-pd-slot" id="pd_store_name"></div></div></div>
+      <div class="mc-pd-item"><div class="mc-pd-icon">№</div><div><div class="mc-pd-label">Store code</div><div class="mc-pd-slot" id="pd_store_code"></div></div></div>
+    </div>
+  `;
+
+  const fallbackValues = {
+    full_name: "{{ original.full_name|default:'—'|escapejs }}",
+    phone: "{{ original.phone|default:'—'|escapejs }}",
+    sap_id: "{{ original.sap_id|default:'—'|escapejs }}",
+    telegram_id: "{{ original.telegram_id|default:'—'|escapejs }}",
+    status: "{{ original.status|default:'—'|escapejs }}",
+    is_active: "{% if original.is_active %}Ha{% else %}Yo‘q{% endif %}",
+    store_select: "{{ original.store_code|default:'—'|escapejs }} - {{ original.store_name|default:'—'|escapejs }}",
+    region: "{{ original.region|default:'—'|escapejs }}",
+    price_type: "{{ original.price_type|default:'—'|escapejs }}",
+    personal_discount_percent: "{{ original.personal_discount_percent|default:'0.00'|escapejs }}",
+    store_name: "{{ original.store_name|default:'—'|escapejs }}",
+    store_code: "{{ original.store_code|default:'—'|escapejs }}"
+  };
+
+  const adminForm = document.querySelector('#customer_form') || document.querySelector('form');
+  const submitRow = adminForm ? adminForm.querySelector('.submit-row') : null;
+
+  if (adminForm) {
+    if (submitRow) {
+      adminForm.insertBefore(panel, submitRow);
+    } else {
+      adminForm.appendChild(panel);
+    }
+  } else {
+    tabs.insertAdjacentElement('afterend', panel);
+  }
+
+  function move(fieldName){
+    const target = document.getElementById('pd_' + fieldName);
+    if (!target) return;
+
+    const input = document.querySelector('[name="' + fieldName + '"]');
+    let box = null;
+
+    if (input) {
+      box = input.closest('.fieldBox') || input.parentElement;
+    } else {
+      const field = document.querySelector('.field-' + fieldName);
+      if (field) box = field.querySelector('.fieldBox') || field;
+    }
+
+    if (!box) {
+      const value = fallbackValues[fieldName] || '—';
+      target.innerHTML = '<div class="readonly">' + value + '</div>';
+      return;
+    }
+
+    target.appendChild(box);
+  }
+
+  [
+    'full_name','phone',
+    'telegram_id','status','is_active',
+    'store_select','region','price_type',
+    'personal_discount_percent','store_name','store_code'
+  ].forEach(move);
+
+  document.querySelectorAll('.module.aligned[data-cp-section="profile"]').forEach(el => {
+    el.style.display = 'none';
+  });
+
+  function show(tab){
+    panel.style.display = tab === 'profile' ? 'block' : 'none';
+  }
+
+  document.querySelectorAll('.cp-tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => show(btn.getAttribute('data-cp-tab')));
+  });
+
+  show('profile');
+});
+</script>
+
+<style>
+/* ===== PROFILE DETAILS COMPACT + HIDE OLD FORM ===== */
+#mcProfileDetails{
+  padding:24px 28px!important;
+}
+
+.mc-pd-title{
+  font-size:22px!important;
+}
+
+.mc-pd-grid{
+  gap:22px 34px!important;
+}
+
+.mc-pd-item{
+  grid-template-columns:34px minmax(0,1fr)!important;
+  gap:12px!important;
+  min-height:58px!important;
+}
+
+.mc-pd-icon{
+  width:28px!important;
+  height:28px!important;
+  border-radius:9px!important;
+  font-size:13px!important;
+}
+
+.mc-pd-label{
+  font-size:13px!important;
+  margin-bottom:3px!important;
+}
+
+.mc-pd-slot input,
+.mc-pd-slot select,
+.mc-pd-slot textarea,
+.mc-pd-slot .readonly{
+  font-size:16px!important;
+  font-weight:700!important;
+}
+
+/* pastdagi eski admin form bloklarni yashirish */
+.module.aligned[data-cp-section="profile"]{
+  display:none!important;
+}
+</style>
+
+<script>
+(function(){
+  function apply(){
+    const panel = document.getElementById('mcProfileDetails');
+    if (!panel) return;
+
+    const grid = panel.querySelector('.mc-pd-grid');
+    if (!grid) return;
+
+    function addReadonly(id, icon, label, selector){
+      if (document.getElementById(id)) return;
+      const source = document.querySelector(selector);
+      if (!source) return;
+      const value = (source.textContent || source.value || '—').trim();
+
+      const item = document.createElement('div');
+      item.className = 'mc-pd-item';
+      item.id = id;
+      item.innerHTML = `
+        <div class="mc-pd-icon">${icon}</div>
+        <div>
+          <div class="mc-pd-label">${label}</div>
+          <div class="mc-pd-slot"><div class="readonly">${value}</div></div>
+        </div>
+      `;
+      grid.appendChild(item);
+    }
+
+    addReadonly('pd_created_at_wrap', '📅', 'Created at', '.field-created_at .readonly');
+    addReadonly('pd_updated_at_wrap', '↻', 'Updated at', '.field-updated_at .readonly');
+
+    document.querySelectorAll('.module.aligned[data-cp-section="profile"]').forEach(el => {
+      el.style.display = 'none';
+    });
+
+    document.querySelectorAll('.field-customer_kpis, .field-logs_more_link, .field-orders_more_link').forEach(el => {
+      const row = el.closest('.form-row') || el;
+      row.style.display = 'none';
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', apply);
+  setTimeout(apply, 300);
+  setTimeout(apply, 1000);
+})();
+</script>
+
+<style>
+.module.aligned[data-cp-section="profile"],
+.module.aligned:has(.field-customer_kpis),
+.module.aligned:has(.field-store_name),
+.module.aligned:has(.field-created_at){
+  display:none!important;
+}
+</style>
+
+<script>
+(function(){
+  function apply(){
+    document.querySelectorAll('.module.aligned[data-cp-section="profile"], .module.aligned:has(.field-customer_kpis), .module.aligned:has(.field-store_name), .module.aligned:has(.field-created_at)').forEach(function(el){
+      el.style.display = 'none';
+    });
+
+    var panel = document.getElementById('mcProfileDetails');
+    if (panel && !document.getElementById('mcProfileNote')) {
+      panel.insertAdjacentHTML('beforeend', '<div id="mcProfileNote" style="margin-top:22px;padding:16px 18px;border-radius:16px;background:#f8fafc;border:1px solid #e5e7eb;color:#64748b;font-size:14px;font-weight:600;">Eslatma: bu bo‘limda mijozning asosiy ma’lumotlari tahrirlanadi. O‘zgarishlardan keyin pastdagi <b>Save</b> tugmasini bosish kerak.</div>');
+    }
+  }
+  document.addEventListener('DOMContentLoaded', apply);
+  setTimeout(apply, 300);
+  setTimeout(apply, 1000);
+})();
+</script>
+
+
+<script>
+(function(){
+  function hideOldProfileBlocks(){
+    document.querySelectorAll('#content-main .module.aligned, #content-main fieldset.module').forEach(function(el){
+      var title = (el.querySelector('h2') || el.querySelector('.module h2'));
+      var text = title ? title.textContent.trim().toLowerCase() : '';
+
+      if (
+        text.includes("asosiy ma'lumotlar") ||
+        text.includes("asosiy ma’lumotlar") ||
+        text.includes("biriktirish") ||
+        text.includes("sana")
+      ) {
+        el.style.display = 'none';
+      }
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', hideOldProfileBlocks);
+  setTimeout(hideOldProfileBlocks, 300);
+  setTimeout(hideOldProfileBlocks, 1000);
+  setTimeout(hideOldProfileBlocks, 2000);
+})();
+</script>
+
+
+<script>
+(function(){
+  function disabledAddNoteToProfile(){
+    var grid = document.querySelector('#mcProfileDetails .mc-pd-grid');
+    if (!grid || document.getElementById('disabled_disabled_pd_note_wrap')) return;
+
+    var input = document.querySelector('[name="note"]');
+    if (!input) return;
+
+    var box = input.closest('.fieldBox') || input.parentElement;
+
+    var item = document.createElement('div');
+    item.className = 'mc-pd-item';
+    item.id = 'disabled_disabled_pd_note_wrap';
+    item.style.gridColumn = '1 / -1';
+    item.innerHTML = '<div class="mc-pd-icon">✎</div><div><div class="mc-pd-label">Note</div><div class="mc-pd-slot" id="disabled_pd_note"></div></div>';
+
+    var created = document.getElementById('pd_created_at_wrap');
+    if (created && created.nextSibling) {
+      created.parentNode.insertBefore(item, created.nextSibling);
+    } else {
+      grid.appendChild(item);
+    }
+
+    document.getElementById('disabled_pd_note').appendChild(box);
+
+    input.style.width = '100%';
+    input.style.minHeight = '82px';
+    input.style.fontSize = '15px';
+    input.style.fontWeight = '600';
+    input.style.lineHeight = '1.5';
+  }
+
+  document.addEventListener('DOMContentLoaded', disabledAddNoteToProfile);
+  setTimeout(disabledAddNoteToProfile, 300);
+  setTimeout(disabledAddNoteToProfile, 1000);
+})();
+</script>
+
+
+<script>
+document.addEventListener("click", function(e) {
+  const btn = e.target.closest('.cp-tab-btn[data-cp-tab="miniapp"]');
+  if (!btn) return;
+
+  e.preventDefault();
+  e.stopImmediatePropagation();
+
+  const panel = document.getElementById("miniapp_activity_direct_panel");
+  const inner = document.getElementById("mcMiniAppActivityPanel");
+
+  document.querySelectorAll(".cp-tab-btn").forEach(function(b) {
+    b.classList.remove("active");
+  });
+  btn.classList.add("active");
+
+  document.querySelectorAll(
+    "#mcProfilePanel,#mcProfileDetails,#mcDebtPanel,#mcLogsPanel,#mcOrdersPanel"
+  ).forEach(function(el) {
+    if (el) el.style.display = "none";
+  });
+
+  if (panel) panel.style.display = "block";
+  if (inner) inner.style.display = "block";
+}, true);
+</script>
+
+{% endblock %}
+
+
+<style>
+#mcDebtPanel{
+  width: calc(100vw - 110px) !important;
+  max-width: calc(100vw - 110px) !important;
+}
+#mcDebtPanel .mc-debt-kpis{
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+</style>
+
+<script>
+(function fixDebtPanelWidth(){
+  function apply(){
+    const panel = document.getElementById('mcDebtPanel');
+    if (!panel) return;
+
+    let el = panel;
+    for (let i = 0; i < 12 && el; i++) {
+      el.style.width = '100%';
+      el.style.maxWidth = 'none';
+      el.style.minWidth = '0';
+      if (el.classList && el.classList.contains('flex-container')) {
+        el.style.display = 'block';
+        el.style.gridTemplateColumns = '1fr';
+      }
+      if (el.classList && el.classList.contains('field-debt_panel')) {
+        el.style.display = 'block';
+        el.style.gridColumn = '1 / -1';
+      }
+      el = el.parentElement;
+    }
+
+    panel.style.width = '100%';
+    panel.style.maxWidth = 'none';
+  }
+
+  document.addEventListener('DOMContentLoaded', apply);
+  setTimeout(apply, 300);
+  setTimeout(apply, 1000);
+})();
+</script>
+
+<style>
+/* Eski admin Qarzdorlik blokini yashirish */
+.form-row.field-debt_panel,
+.form-row:has(#id_debt_panel),
+.module:has(.form-row.field-debt_panel) {
+  display: none !important;
+}
+</style>
+
+<style>
+/* ===== SIMPLE ADMIN TABLE DESIGN ===== */
+.inline-group{
+  border:1px solid #e5e7eb !important;
+  border-radius:18px !important;
+  background:#fff !important;
+  box-shadow:none !important;
+  overflow:hidden !important;
+}
+
+.inline-group h2{
+  padding:18px 22px 10px !important;
+  font-size:22px !important;
+  font-weight:800 !important;
+}
+
+.inline-group .tabular{
+  border:0 !important;
+  border-radius:0 !important;
+  overflow-x:auto !important;
+}
+
+.inline-group table{
+  width:100% !important;
+  border-collapse:collapse !important;
+  table-layout:auto !important;
+}
+
+.inline-group th{
+  background:#f8fafc !important;
+  padding:12px 14px !important;
+  font-size:12px !important;
+  font-weight:800 !important;
+  color:#64748b !important;
+  border-bottom:1px solid #e5e7eb !important;
+  white-space:nowrap !important;
+}
+
+.inline-group td{
+  padding:12px 14px !important;
+  border-bottom:1px solid #eef2f7 !important;
+  font-size:13px !important;
+  color:#0f172a !important;
+  vertical-align:middle !important;
+  white-space:normal !important;
+}
+
+.inline-group tr:last-child td{
+  border-bottom:0 !important;
+}
+
+.inline-group .readonly,
+.inline-group input,
+.inline-group select{
+  border:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  padding:0 !important;
+  min-height:auto !important;
+  font-size:13px !important;
+  color:#0f172a !important;
+}
+
+.inline-group .original{
+  display:none !important;
+}
+
+.inline-group td.delete,
+.inline-group th.delete{
+  display:none !important;
+}
+</style>
+<script>
+(function(){
+  document.addEventListener('DOMContentLoaded', function(){
+    var form = document.querySelector('form');
+    if (!form || form.dataset.mcSubmitSync === '1') return;
+    form.dataset.mcSubmitSync = '1';
+
+    form.addEventListener('submit', function(){
+      var fields = [
+        'telegram_id','sap_id','full_name','phone','status','is_active',
+        'store_select','region','price_type','personal_discount_percent'
+      ];
+
+      fields.forEach(function(name){
+        var source = document.querySelector('#mcProfileDetails [name="' + name + '"]') || document.querySelector('[name="' + name + '"]');
+        if (!source) return;
+
+        var hidden = document.createElement('input');
+        hidden.type = 'hidden';
+        hidden.name = name;
+
+        if (source.type === 'checkbox') {
+          if (!source.checked) return;
+          hidden.value = source.value || 'on';
+        } else {
+          hidden.value = source.value || '';
+        }
+
+        form.appendChild(hidden);
+      });
+    });
+  });
+})();
+</script>
+
+<!-- view_only_customer_fix -->
+
+<script>
+(function(){
+  function getFieldValue(fieldName){
+    const input = document.querySelector('[name="' + fieldName + '"]');
+    if (input) {
+      if (input.tagName === 'SELECT') {
+        const opt = input.options[input.selectedIndex];
+        return opt ? opt.text.trim() : '';
+      }
+      if (input.type === 'checkbox') {
+        return input.checked ? 'Ha' : 'Yo‘q';
+      }
+      return (input.value || '').trim();
+    }
+
+    const row = document.querySelector('.field-' + fieldName);
+    if (!row) return '';
+
+    const ro = row.querySelector('.readonly');
+    if (ro) return (ro.textContent || '').trim();
+
+    const text = (row.textContent || '').replace(/\s+/g, ' ').trim();
+    return text;
+  }
+
+  function setProfileValue(id, fieldName){
+    const wrap = document.getElementById(id);
+    if (!wrap) return;
+
+    const value = getFieldValue(fieldName) || '—';
+    const slot = wrap.querySelector('.mc-pd-slot .readonly') || wrap.querySelector('.readonly');
+    if (slot && (!slot.textContent || slot.textContent.trim() === '—')) {
+      slot.textContent = value;
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function(){
+    const map = [
+      ['pd_full_name', 'full_name'],
+      ['pd_phone', 'phone'],
+      ['pd_sap_id', 'sap_id'],
+      ['pd_telegram_id', 'telegram_id'],
+      ['pd_status', 'status'],
+      ['pd_is_active', 'is_active'],
+      ['pd_store_select', 'store_select'],
+      ['pd_region', 'region'],
+      ['pd_price_type', 'price_type'],
+      ['pd_personal_discount_percent', 'personal_discount_percent'],
+      ['pd_store_name', 'store_name'],
+      ['pd_store_code', 'store_code']
+    ];
+
+    map.forEach(function(item){
+      setProfileValue(item[0], item[1]);
+    });
+
+    const canChange = document.body.classList.contains('change-form') && !!document.querySelector('input[name="_save"]');
+    if (!canChange) {
+      document.querySelectorAll('#content-main input, #content-main select, #content-main textarea').forEach(function(el){
+        if (el.type !== 'hidden') {
+          el.setAttribute('disabled', 'disabled');
+        }
+      });
+    }
+  });
+})();
+</script>
+
+<!-- view_header_values -->
+
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  const values = {
+    full_name: "{{ original.full_name|default:'—'|escapejs }}",
+    sap_id: "{{ original.sap_id|default:'—'|escapejs }}",
+    phone: "{{ original.phone|default:'—'|escapejs }}",
+    store: "{{ original.store_name|default:'—'|escapejs }}",
+    telegram_id: "{{ original.telegram_id|default:'—'|escapejs }}",
+    region: "{{ original.region|default:'—'|escapejs }}",
+    price_type: "{{ original.price_type|default:'—'|escapejs }}",
+    discount: "{{ original.personal_discount_percent|default:'0.00'|escapejs }}",
+    status: "{{ original.status|default:'—'|escapejs }}"
+  };
+
+  document.body.innerHTML = document.body.innerHTML
+    .replace(/<h1[^>]*>\s*—\s*<\/h1>/, '<h1>' + values.full_name + '</h1>')
+    .replace(/SAP:\s*—/, 'SAP: ' + values.sap_id)
+    .replace(/Telefon:\s*—/, 'Telefon: ' + values.phone)
+    .replace(/Do'kon:\s*—/, "Do'kon: " + values.store)
+    .replace(/Status:\s*—/, 'Status: ' + values.status)
+    .replace(/<div class="[^"]*mc-kpi-value[^"]*">\s*—\s*<\/div>/, function(m){ return m; });
+});
+</script>
+
+<!-- view_hero_fix -->
+
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  const v = {
+    full_name: "{{ original.full_name|default:'—'|escapejs }}",
+    first: "{{ original.full_name|default:'M'|first|escapejs }}",
+    sap_id: "{{ original.sap_id|default:'—'|escapejs }}",
+    phone: "{{ original.phone|default:'—'|escapejs }}",
+    store: "{{ original.store_name|default:'—'|escapejs }}",
+    telegram_id: "{{ original.telegram_id|default:'—'|escapejs }}",
+    region: "{{ original.region|default:'—'|escapejs }}",
+    price_type: "{{ original.price_type|default:'—'|escapejs }}",
+    discount: "{{ original.personal_discount_percent|default:'0.00'|escapejs }}",
+    status: "{{ original.status|default:'—'|escapejs }}"
+  };
+
+  const title = document.querySelector('.cp-customer-title');
+  if (title && (!title.textContent.trim() || title.textContent.trim() === '—')) title.textContent = v.full_name;
+
+  const avatar = document.querySelector('.cp-customer-avatar');
+  if (avatar && (!avatar.textContent.trim() || avatar.textContent.trim() === '—')) avatar.textContent = v.first;
+
+  const sub = document.querySelector('.cp-customer-sub');
+  if (sub) {
+    sub.innerHTML = '<span>SAP: ' + v.sap_id + '</span><span>Telefon: ' + v.phone + '</span><span>Do\\'kon: ' + v.store + '</span>';
+  }
+
+  const status = document.querySelector('.cp-status');
+  if (status) status.innerHTML = '<span class="cp-status-dot"></span>Status: ' + v.status;
+
+  document.querySelectorAll('.cp-metric').forEach(function(card){
+    const label = (card.querySelector('.cp-metric-label')?.textContent || '').trim().toLowerCase();
+    const value = card.querySelector('.cp-metric-value');
+    if (!value) return;
+
+    if (label.includes('telegram')) value.textContent = v.telegram_id;
+    if (label.includes('region')) value.textContent = v.region;
+    if (label.includes('narx')) value.textContent = v.price_type;
+    if (label.includes('chegirma')) value.textContent = v.discount;
+  });
+
+  const edit = document.querySelector('.mc-pd-edit');
+  const hasSave = !!document.querySelector('input[name="_save"]');
+  if (edit && !hasSave) edit.style.display = 'none';
+});
+</script>

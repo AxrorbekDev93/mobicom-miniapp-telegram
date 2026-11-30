@@ -1,0 +1,12 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="144" height="144" viewBox="0 0 144 144" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Promo glow" opacity="0.18" filter="url(#filter0_f_0_7)">
+<circle cx="72" cy="72" r="48" fill="#FFCC00"/>
+</g>
+<defs>
+<filter id="filter0_f_0_7" x="0" y="0" width="144" height="144" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="12" result="effect1_foregroundBlur_0_7"/>
+</filter>
+</defs>
+</svg>

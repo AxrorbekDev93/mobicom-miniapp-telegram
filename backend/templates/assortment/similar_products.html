@@ -1,0 +1,116 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<style>
+.similar-wrap{padding:24px;background:#f6f8fc;min-height:100vh}
+.filter-row{display:flex;gap:12px;align-items:center;margin-bottom:22px;flex-wrap:wrap}
+.filter-row input,.filter-row select{height:46px;padding:0 14px;border:1px solid #cbd5e1;border-radius:10px;background:white;font-size:15px}
+.filter-row button{height:46px;padding:0 24px;border:0;border-radius:12px;background:#111827;color:white;font-weight:800;font-size:15px}
+
+.group-card{background:#fff;border-radius:18px;padding:20px;margin-bottom:22px;box-shadow:0 8px 22px rgba(15,23,42,.05)}
+.group-title{font-size:22px;font-weight:900;color:#0f172a;margin-bottom:16px}
+
+.rank-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+.product-card{background:white;border:1px solid #e5e7eb;border-radius:16px;padding:12px;position:relative}
+.product-card.keep{border-left:7px solid #22c55e}
+.product-card.remove{border-left:7px solid #ef4444}
+
+.badge{display:inline-block;padding:5px 9px;border-radius:9px;font-weight:800;font-size:12px;margin-bottom:8px}
+.badge.keep{background:#dcfce7;color:#15803d}
+.badge.remove{background:#fee2e2;color:#b91c1c}
+
+.product-img{height:105px;background:#f1f5f9;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:10px}
+.product-img img{max-width:100%;max-height:100%;object-fit:contain}
+
+.name{font-size:15px;font-weight:900;line-height:1.25;color:#0f172a;height:40px;overflow:hidden;margin-bottom:5px}
+.price{font-size:13px;color:#64748b;margin-bottom:8px}
+
+.metric{display:flex;justify-content:space-between;border-top:1px solid #eef2f7;padding:6px 0;font-size:12px}
+.metric span{color:#64748b}
+.metric b{color:#0f172a}
+
+.reason{margin-top:8px;background:#f8fafc;border-radius:10px;padding:8px;font-size:12px;color:#334155;line-height:1.35}
+.empty{background:white;border-radius:18px;padding:30px;color:#64748b;font-size:18px}
+</style>
+
+<div class="similar-wrap">
+    <h1>O‘xshash mahsulotlar</h1>
+
+    <form method="get" class="filter-row">
+        <select name="category">
+            <option value="{{ selected_category }}">{{ selected_category|default:"Kategoriya" }}</option>
+        </select>
+
+        <select name="group">
+            <option value="{{ selected_group }}">{{ selected_group|default:"Guruh" }}</option>
+        </select>
+
+        <select name="subgroup">
+            <option value="{{ selected_subgroup }}">{{ selected_subgroup|default:"Ichki guruh" }}</option>
+        </select>
+
+        <select name="status">
+            <option value="">Barcha statuslar</option>
+            <option value="scale" {% if selected_status == "scale" %}selected{% endif %}>Scale</option>
+            <option value="risk" {% if selected_status == "risk" %}selected{% endif %}>Risk</option>
+            <option value="kill" {% if selected_status == "kill" %}selected{% endif %}>Kill</option>
+            <option value="new" {% if selected_status == "new" %}selected{% endif %}>Yangi</option>
+        </select>
+
+        <input name="min_score" value="{{ selected_min_score }}" placeholder="Minimal ball">
+
+        <select name="sort">
+            <option value="score_desc" {% if selected_sort == "score_desc" %}selected{% endif %}>Ball yuqoridan</option>
+            <option value="sales_desc" {% if selected_sort == "sales_desc" %}selected{% endif %}>Sotuv yuqoridan</option>
+            <option value="price_asc" {% if selected_sort == "price_asc" %}selected{% endif %}>Narx arzondan qimmatga</option>
+            <option value="price_desc" {% if selected_sort == "price_desc" %}selected{% endif %}>Narx qimmatdan arzonga</option>
+        </select>
+
+        <button>Filtrlash</button>
+    </form>
+
+    {% if not groups %}
+        <div class="empty">O‘xshash mahsulotlar topilmadi.</div>
+    {% endif %}
+
+    {% for group in groups %}
+        <div class="group-card">
+            <div class="group-title">{{ group.count }} ta o‘xshash mahsulot</div>
+
+            <div class="rank-grid">
+                <div class="product-card keep">
+                    <div class="badge keep">Qoldirish tavsiya</div>
+                    <div class="product-img">
+                        {% if group.keep.image_url %}<img src="{{ group.keep.image_url }}">{% endif %}
+                    </div>
+                    <div class="name">{{ group.keep.name }}</div>
+                    <div class="price">{{ group.keep.price }} so‘m</div>
+                    <div class="metric"><span>Sotuv</span><b>{{ group.keep.units }} dona</b></div>
+                    <div class="metric"><span>Marja</span><b>{{ group.keep.margin }}%</b></div>
+                    <div class="metric"><span>Qoldiq</span><b>{{ group.keep.stock }} dona</b></div>
+                    <div class="metric"><span>Yetish</span><b>{{ group.keep.coverage_months }} oy</b></div>
+                    <div class="metric"><span>Ball</span><b>{{ group.keep.score|floatformat:1 }}</b></div>
+                    <div class="reason">Sotuv, marja va umumiy ball bo‘yicha kuchliroq.</div>
+                </div>
+
+                {% for item in group.alternatives %}
+                    <div class="product-card remove">
+                        <div class="badge remove">Chiqarish / kamaytirish</div>
+                        <div class="product-img">
+                            {% if item.image_url %}<img src="{{ item.image_url }}">{% endif %}
+                        </div>
+                        <div class="name">{{ item.name }}</div>
+                        <div class="price">{{ item.price }} so‘m</div>
+                        <div class="metric"><span>Sotuv</span><b>{{ item.units }} dona</b></div>
+                        <div class="metric"><span>Marja</span><b>{{ item.margin }}%</b></div>
+                        <div class="metric"><span>Qoldiq</span><b>{{ item.stock }} dona</b></div>
+                        <div class="metric"><span>Yetish</span><b>{{ item.coverage_months }} oy</b></div>
+                        <div class="metric"><span>Ball</span><b>{{ item.score|floatformat:1 }}</b></div>
+                        <div class="reason">Konfiguratsiyasi o‘xshash, ko‘rsatkichlari pastroq.</div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

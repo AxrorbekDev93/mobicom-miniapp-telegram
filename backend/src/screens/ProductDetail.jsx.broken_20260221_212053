@@ -1,0 +1,176 @@
+import React, { useEffect, useMemo, useState } from "react";
+
+function parsePriceToNumber(priceText) {
+  const s = String(priceText ?? "");
+  const digits = s.replace(/[^\d]/g, "");
+  return digits ? Number(digits) : 0;
+}
+
+function formatSom(n) {
+  const x = Number(n || 0);
+  const spaced = x.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  return `${spaced} so'm`;
+}
+
+export default function ProductDetail({ product, onClose, onAddToCart }) {
+  const stockLocal = Number(product?.stock_local ?? 0);
+  const stockTash = Number(product?.stock_tashkent ?? 0);
+
+  const [localQty, setLocalQty] = useState(0);
+  const [tashQty, setTashQty] = useState(0);
+
+  // Toshkent faqat Mahalliy to'liq tugagandan keyin ochiladi
+  const tashEnabled = stockLocal <= 0 || localQty >= stockLocal;
+
+  useEffect(() => {
+    if (!tashEnabled && tashQty > 0) setTashQty(0);
+  }, [tashEnabled, tashQty]);
+
+  useEffect(() => {
+    if (localQty > stockLocal) setLocalQty(stockLocal);
+    if (tashQty > stockTash) setTashQty(stockTash);
+    if (localQty < 0) setLocalQty(0);
+    if (tashQty < 0) setTashQty(0);
+  }, [localQty, tashQty, stockLocal, stockTash]);
+
+  const incLocal = () => { if (localQty < stockLocal) setLocalQty(localQty + 1); };
+  const decLocal = () => { if (localQty > 0) setLocalQty(localQty - 1); };
+
+  const incTash = () => { if (tashEnabled && tashQty < stockTash) setTashQty(tashQty + 1); };
+  const decTash = () => { if (tashQty > 0) setTashQty(tashQty - 1); };
+
+  const totalQty = localQty + tashQty;
+
+  const hasPersonal = !!product?.personal?.enabled;
+  const label = product?.personal?.label || "";
+  const hasSale = !!product?.sale?.enabled;
+  const saleLabel = product?.sale?.label || "";
+          const badgeText = hasPersonal ? `Faqat siz uchun ${label}` : (hasSale ? `${badgeText}` : "");
+
+  // unit prices NEW
+  const unitLocalNew = useMemo(() => {
+    if (hasPersonal) return (product.personal.price_local_new || product.price_local);
+    if (hasSale) return (product.sale.price_local_new || product.price_local);
+    return product.price_local;
+  }, [hasPersonal, hasSale, product]);
+  const unitTashNew = useMemo(() => {
+    if (hasPersonal) return (product.personal.price_tashkent_new || product.price_tashkent);
+    if (hasSale) return (product.sale.price_tashkent_new || product.price_tashkent);
+    return product.price_tashkent;
+  }, [hasPersonal, hasSale, product]);
+
+  // unit prices OLD (for strikethrough)
+  const unitLocalOld = useMemo(() => {
+    if (hasPersonal) return (product.personal.price_local_old || product.price_local);
+    if (hasSale) return (product.sale.price_local_old || product.price_local);
+    return null;
+  }, [hasPersonal, hasSale, product]);
+  const unitTashOld = useMemo(() => {
+    if (hasPersonal) return (product.personal.price_tashkent_old || product.price_tashkent);
+    if (hasSale) return (product.sale.price_tashkent_old || product.price_tashkent);
+    return null;
+  }, [hasPersonal, hasSale, product]);
+
+  const totalNewNum = useMemo(() => {
+    return localQty * parsePriceToNumber(unitLocalNew) + tashQty * parsePriceToNumber(unitTashNew);
+  }, [localQty, tashQty, unitLocalNew, unitTashNew]);
+
+  const totalOldNum = useMemo(() => {
+    if (!hasPersonal && !hasSale) return 0;
+    return localQty * parsePriceToNumber(unitLocalOld) + tashQty * parsePriceToNumber(unitTashOld);
+  }, [hasPersonal, localQty, tashQty, unitLocalOld, unitTashOld]);
+
+  const totalNewText = useMemo(() => {
+    if (totalQty <= 0) {
+      // preview: local new
+      return formatSom(parsePriceToNumber(unitLocalNew));
+    }
+    return formatSom(totalNewNum);
+  }, [totalQty, totalNewNum, unitLocalNew]);
+
+  const totalOldText = useMemo(() => {
+    if ((!hasPersonal && !hasSale) || totalQty <= 0) return "";
+    return formatSom(totalOldNum);
+  }, [hasPersonal, totalQty, totalOldNum]);
+
+  const canAdd = totalQty > 0;
+
+  const handleAdd = () => {
+    if (!canAdd) return;
+    onAddToCart?.(product.id, localQty, tashQty);
+  };
+
+  return (
+    <div className="pdPage" onClick={onClose}>
+      <div className="pdCard" onClick={(e) => e.stopPropagation()}>
+        <div className="pdTopBtns">
+          <button className="pdIconBtn" aria-label="Favorite">♡</button>
+          <button className="pdIconBtn" onClick={onClose} aria-label="Close">×</button>
+        </div>
+
+        <div className="pdImgWrap">
+          <img className="pdImg" src={product.img} alt="" />
+        </div>
+
+        <div className="pdBody">
+          <div className="pdTitle">{product.name}</div>
+          {(hasPersonal || hasSale) ? (
+            <div className="pdPersonalBadge"><span className="pdDot" />{badgeText}</div>
+          ) : hasSale ? (
+            <div className="pdPersonalBadge"><span className="pdDot" />{badgeText}</div>
+          ) : null}
+          <div className="pdDesc">{product.description}</div>
+
+          {/* Mahalliy */}
+          <div className="pdRow">
+            <div className="pdRowLeft">
+              <div className="pdRowTitle">Mahalliy</div>
+              <div className="pdRowSub">Stock: {stockLocal}</div>
+            </div>
+
+            <div className="pdRowRight">
+              <button className="pdQtyBtn" onClick={decLocal} disabled={localQty <= 0}>-</button>
+              <div className="pdQty">{localQty}</div>
+              <button className="pdQtyBtn" onClick={incLocal} disabled={localQty >= stockLocal || stockLocal <= 0}>+</button>
+            </div>
+          </div>
+
+          {/* Toshkent */}
+          <div className={`pdRow ${tashEnabled ? "" : "disabledRow"}`}>
+            <div className="pdRowLeft">
+              <div className="pdRowTitle">Toshkent</div>
+              <div className="pdRowSub">Stock: {stockTash}</div>
+            </div>
+
+            <div className="pdRowRight">
+              <button className="pdQtyBtn" onClick={decTash} disabled={!tashEnabled || tashQty <= 0}>-</button>
+              <div className="pdQty">{tashQty}</div>
+              <button className="pdQtyBtn" onClick={incTash} disabled={!tashEnabled || tashQty >= stockTash || stockTash <= 0}>+</button>
+            </div>
+          </div>
+
+          <div className="pdPicked">
+            Tanlangan: <b>{totalQty}</b> dona
+          </div>
+        </div>
+
+        <div className="pdBottomWrap">
+          <div className="pdBottom" style={{ background: "#111", color: "#fff" }}>
+            <div className="pdPriceCol">
+              <div className="pdPriceNew">{totalNewText}</div>
+              {(hasPersonal || hasSale) ? (
+                <div className="pdPriceOldRow">
+                  <div className="pdPriceOld">{totalQty > 0 ? totalOldText : (unitLocalOld ? formatSom(parsePriceToNumber(unitLocalOld)) : (unitTashOld ? formatSom(parsePriceToNumber(unitTashOld)) : ""))}</div>
+</div>
+              ) : null}
+            </div>
+
+            <button className="pdAddBtn" onClick={handleAdd} disabled={!canAdd} style={{ opacity: canAdd ? 1 : 0.5 }}>
+              Savatga
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

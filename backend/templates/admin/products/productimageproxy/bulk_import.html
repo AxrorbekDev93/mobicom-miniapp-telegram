@@ -1,0 +1,51 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+  <div style="max-width: 900px;">
+    <h1>Bulk image import by SAP ID</h1>
+
+    <p style="margin: 12px 0 18px 0;">
+      ZIP ichiga rasmlarni fayl nomi sifatida SAP ID bilan joylang.
+      Masalan: <strong>AA0001.jpg</strong>, <strong>AU0184.png</strong>
+    </p>
+
+    <form method="post" enctype="multipart/form-data" style="background:#111827;padding:20px;border-radius:12px;">
+      {% csrf_token %}
+      <div style="margin-bottom:14px;">
+        {{ form.zip_file.label_tag }}<br>
+        {{ form.zip_file }}
+      </div>
+      <div style="margin-bottom:14px;">
+        {{ form.replace_existing }} {{ form.replace_existing.label_tag }}
+      </div>
+      <button type="submit" class="default">Import qilish</button>
+      <a href="{{ changelist_url }}" class="button" style="margin-left:8px;">Ortga</a>
+    </form>
+
+    {% if result %}
+      <div style="margin-top:24px;background:#0f172a;padding:18px;border-radius:12px;">
+        <h2>Natija</h2>
+        <p><strong>Jami fayl:</strong> {{ result.total_files }}</p>
+        <p><strong>Yuklandi:</strong> {{ result.success_count }}</p>
+        <p><strong>Skip qilingan:</strong> {{ result.skipped_existing }}</p>
+        <p><strong>Topilmagan SAP ID:</strong> {{ result.not_found|length }}</p>
+        <p><strong>Xato/format noto‘g‘ri:</strong> {{ result.invalid_files|length }}</p>
+
+        {% if result.updated_items %}
+          <h3>Yangilanganlar (bir qismi):</h3>
+          <div style="white-space:pre-wrap;">{{ result.updated_items|join:", " }}</div>
+        {% endif %}
+
+        {% if result.not_found %}
+          <h3 style="margin-top:18px;">Topilmagan SAP ID lar:</h3>
+          <div style="white-space:pre-wrap;">{{ result.not_found|join:", " }}</div>
+        {% endif %}
+
+        {% if result.invalid_files %}
+          <h3 style="margin-top:18px;">Xato fayllar:</h3>
+          <div style="white-space:pre-wrap;">{{ result.invalid_files|join:", " }}</div>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

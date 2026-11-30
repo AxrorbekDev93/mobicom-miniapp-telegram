@@ -1,0 +1,486 @@
+{% extends "admin/base_site.html" %}
+
+{% block extrastyle %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  .reports-wrap { padding: 24px 0; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:18px; flex-wrap:wrap; }
+  .topbar-left { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  .topbar a.main-btn { display:inline-flex; align-items:center; justify-content:center; padding:10px 14px; border-radius:12px; background:#dc2626; color:#fff !important; text-decoration:none; font-weight:700; }
+  .filter-toggle-btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:10px 14px; border:none; border-radius:12px; background:#111827; color:#fff; font-weight:700; cursor:pointer; }
+  .filters-box, .report-section, .report-card { background:#fff; border:1px solid #e5e7eb; border-radius:16px; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+  .filters-box { padding:16px; margin-bottom:18px; display:none; }
+  .filters-box.open { display:block; }
+  .filters-form { display:flex; gap:12px; flex-wrap:wrap; align-items:end; }
+  .filters-form .field { display:flex; flex-direction:column; gap:6px; min-width:180px; }
+  .filters-form label { font-size:13px; color:#6b7280; font-weight:700; }
+  .filters-form input, .filters-form select { height:42px; border:1px solid #d1d5db; border-radius:12px; padding:0 12px; background:#fff; }
+  .filters-form button { height:42px; border:none; border-radius:12px; padding:0 16px; background:#111827; color:#fff; font-weight:700; }
+  .filters-form .clear-btn { background:#f3f4f6; color:#111827; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; padding:0 16px; height:42px; border-radius:12px; font-weight:700; }
+
+  .dashboard-kpi-row {
+    display:grid;
+    grid-template-columns: 1fr 1fr 2.1fr 2.1fr;
+    gap:18px;
+    margin-bottom:24px;
+  }
+  .dashboard-kpi-row .report-card {
+    min-height:130px;
+    border-radius:18px;
+    padding:20px 22px;
+  }
+  .dashboard-kpi-row .kpi-small .value {
+    font-size:48px;
+    line-height:.95;
+  }
+  .dashboard-kpi-row .kpi-wide .value {
+    font-size:36px;
+    line-height:1.05;
+  }
+  .dashboard-kpi-row .kpi-wide .sub {
+    font-size:16px;
+    color:#111827;
+    margin-top:12px;
+  }
+  .dashboard-kpi-row h3 {
+    font-size:16px;
+    color:#111827;
+    margin-bottom:14px;
+  }
+
+  .report-card { padding:18px; }
+  .report-card.kpi-main { background:linear-gradient(180deg, #ffffff 0%, #fafafa 100%); }
+  .report-card h3 { margin:0 0 10px; font-size:13px; color:#6b7280; font-weight:700; letter-spacing:.2px; }
+  .report-card .value { font-size:16px; line-height:1.1; font-weight:800; color:#111827; }
+  .report-card .sub { margin-top:8px; font-size:12px; color:#6b7280; }
+  .report-card .delta { margin-top:8px; font-size:12px; font-weight:700; display:flex; align-items:center; gap:6px; }
+  .delta.up { color:#15803d; }
+  .delta.down { color:#dc2626; }
+  .delta.flat { color:#6b7280; }
+
+  .value.good { color:#15803d; }
+  .value.warn { color:#b45309; }
+  .value.bad { color:#dc2626; }
+  .value.live { color:#2563eb; }
+
+  .report-section { padding:18px; margin-bottom:14px; }
+  .report-section-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+  .report-section h2 { margin:0; font-size:18px; }
+  .section-link { color:#dc2626 !important; text-decoration:none; font-weight:700; font-size:14px; }
+  .chart-box { position:relative; width:100%; min-height:320px; }
+  .report-table { width:100%; border-collapse:collapse; }
+  .report-table th, .report-table td { padding:10px 12px; border-bottom:1px solid #f1f5f9; text-align:left; font-size:14px; }
+  .report-table th { font-weight:700; color:#374151; background:#f9fafb; }
+  .muted { color:#6b7280; }
+
+  .segment-list { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .segment-item { display:flex; justify-content:space-between; align-items:center; padding:14px 16px; border:1px solid #eef2f7; border-radius:12px; background:#fafafa; }
+  .segment-item .label { font-size:14px; color:#374151; font-weight:700; }
+  .segment-item .count { font-size:20px; font-weight:800; color:#111827; }
+
+  @media (max-width: 1400px) {
+    .dashboard-kpi-row { grid-template-columns:1fr 1fr; }
+  }
+  @media (max-width: 1100px) {
+    .segment-list { grid-template-columns:1fr; }
+  }
+  @media (max-width: 900px) {
+    .dashboard-kpi-row { grid-template-columns:1fr; }
+    .dashboard-kpi-row .kpi-small .value,
+    .dashboard-kpi-row .kpi-wide .value { font-size:42px; }
+  }
+
+/* ===== ANALYTICS DARK MODE FIX ===== */
+html.dark .filters-box,
+html.dark .report-section,
+html.dark .report-card {
+  background:#0f172a;
+  border-color:#334155;
+  color:#f8fafc;
+}
+
+html.dark .report-card h3,
+html.dark .report-card .sub,
+html.dark .muted {
+  color:#cbd5e1;
+}
+
+html.dark .report-card .value {
+  color:#f8fafc;
+}
+
+html.dark .filters-form label {
+  color:#cbd5e1;
+}
+
+html.dark .filters-form input,
+html.dark .filters-form select {
+  background:#111827;
+  border-color:#334155;
+  color:#f8fafc;
+}
+
+html.dark .filters-form .clear-btn {
+  background:#334155;
+  color:#f8fafc !important;
+}
+
+html.dark .report-table th {
+  background:#1e293b;
+  color:#f8fafc;
+}
+
+html.dark .report-table td {
+  color:#e5e7eb;
+  border-bottom:1px solid #334155;
+}
+
+html.dark .segment-item {
+  background:#111827;
+  border-color:#334155;
+}
+
+html.dark .segment-item .label {
+  color:#cbd5e1;
+}
+
+html.dark .segment-item .count {
+  color:#f8fafc;
+}
+
+</style>
+{% endblock %}
+
+{% block content %}
+
+<style>
+.chart-list-layout{display:grid;grid-template-columns:1fr 1.25fr;gap:24px;align-items:center}
+.doughnut-box{
+  height:560px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.doughnut-box canvas{
+  max-width:560px !important;
+  max-height:560px !important;
+}
+.chart-side-list{display:flex;flex-direction:column;gap:10px}
+.chart-side-row{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid #e5e7eb;border-radius:10px;background:#fff}
+.chart-side-name{font-weight:600;color:#111827}
+.chart-side-meta{font-size:12px;color:#6b7280}
+.chart-side-value{font-weight:700;color:#111827;white-space:nowrap}
+@media(max-width:900px){.chart-list-layout{grid-template-columns:1fr}}
+</style>
+
+<div class="reports-wrap">
+  <div class="topbar">
+    <div class="topbar-left">
+      <a href="{% url 'admin:index' %}" class="main-btn">Admin bosh sahifa</a>
+    </div>
+    <button type="button" class="filter-toggle-btn" id="filterToggleBtn">Filtr</button>
+  </div>
+
+  <div class="filters-box" id="filtersBox">
+    <form method="get" class="filters-form">
+      <div class="field">
+        <label>Dan</label>
+        <input type="date" name="from" value="{{ current_from }}">
+      </div>
+      <div class="field">
+        <label>Gacha</label>
+        <input type="date" name="to" value="{{ current_to }}">
+      </div>
+      <div class="field">
+        <label>Do‘kon</label>
+        <select name="store">
+          <option value="">Barchasi</option>
+          {% for row in store_choices %}
+            <option value="{{ row.store_code }}" {% if current_store == row.store_code|stringformat:"s" %}selected{% endif %}>
+              {{ row.store_name }} ({{ row.store_code }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit">Qo‘llash</button>
+      <a class="clear-btn" href="{% url 'admin:reports-dashboard' %}">Tozalash</a>
+    </form>
+  </div>
+
+  <div class="dashboard-kpi-row">
+    <div class="report-card kpi-main kpi-small">
+      <h3>Live mijozlar <span style="font-size:14px;color:#16a34a;">● Jonli efir</span></h3>
+      <div class="value live">{{ miniapp_live_customers }}</div>
+    </div>
+
+    <div class="report-card kpi-main kpi-small">
+      <h3>Bugungi buyurtma</h3>
+      <div class="value good">{{ overview.today_orders_display }}</div>
+    </div>
+
+    <div class="report-card kpi-main kpi-wide">
+      <h3>Bugungi tushum</h3>
+      <div class="value good">{{ overview.today_revenue_display }}</div>
+      <div class="sub">{{ overview.avg_check_display }} o‘rtacha chek</div>
+    </div>
+
+    <div class="report-card kpi-main kpi-wide">
+      <h3>Shu oydagi buyurtmalar</h3>
+      <div class="value good">{{ overview.month_revenue_display }}</div>
+      <div class="sub">Buyurtmalar soni: {{ overview.month_orders_display }}</div>
+    </div>
+  </div>
+
+  <div class="report-section">
+    <div class="report-section-header">
+      <h2>Kunlik dinamika</h2>
+    </div>
+    <div class="chart-box">
+      <canvas id="ordersChart"></canvas>
+    </div>
+  </div>
+
+  
+  
+  <div class="report-section">
+    <div class="report-section-header">
+      <h2>Kategoriyalar kesimida sotuvlar</h2>
+      {% if categories %}
+      <span class="section-link">Eng ko‘p: {{ categories.0.category_name }}</span>
+      {% endif %}
+    </div>
+
+    <div class="chart-list-layout">
+      <div class="doughnut-box">
+        <canvas id="categoriesChart"></canvas>
+      </div>
+
+      <div class="chart-side-list">
+        {% for row in categories|slice:":10" %}
+        <div class="chart-side-row">
+          <div>
+            <div class="chart-side-name">{{ forloop.counter }}. {{ row.category_name|default:"Kategoriyasiz" }}</div>
+            <div class="chart-side-meta">{{ row.qty }} dona</div>
+          </div>
+          <div class="chart-side-value">{{ row.revenue_display|default:row.revenue }}</div>
+        </div>
+        {% empty %}
+        <div class="muted">Ma’lumot topilmadi</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+<div class="report-section">
+    <div class="report-section-header">
+      <h2>Top mijozlar</h2>
+      <a class="section-link" href="{% url 'admin:reports-top-customers' %}?from={{ current_from }}&to={{ current_to }}&store={{ current_store }}">Barchasini ko‘rish</a>
+    </div>
+
+    <div class="chart-list-layout">
+      <div class="doughnut-box">
+        <canvas id="topCustomersChart"></canvas>
+      </div>
+
+      <div class="chart-side-list">
+        {% for row in customers.top_customers|slice:":10" %}
+        <div class="chart-side-row">
+          <div>
+            <div class="chart-side-name">{{ forloop.counter }}. {{ row.customer__full_name|default:"Noma’lum mijoz" }}</div>
+            <div class="chart-side-meta">{{ row.customer__store_name }} · {{ row.orders_count }} ta buyurtma</div>
+          </div>
+          <div class="chart-side-value">{{ row.total_spent|floatformat:0 }} so‘m</div>
+        </div>
+        {% empty %}
+        <div class="muted">Ma’lumot topilmadi</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+
+  <div class="report-section">
+    <div class="report-section-header"><h2>Do‘konlar kesimida</h2></div>
+
+    <div class="chart-list-layout">
+      <div class="chart-side-list">
+        {% for row in stores|slice:":10" %}
+        <div class="chart-side-row">
+          <div>
+            <div class="chart-side-name">{{ forloop.counter }}. {{ row.store_name|default:row.store_code }}</div>
+            <div class="chart-side-meta">{{ row.order_lines }} ta buyurtma · {{ row.qty }} dona</div>
+          </div>
+          <div class="chart-side-value">{{ row.revenue_display|default:row.revenue }}</div>
+        </div>
+        {% empty %}
+        <div class="muted">Ma’lumot topilmadi</div>
+        {% endfor %}
+      </div>
+
+      <div class="doughnut-box">
+        <canvas id="storesChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+
+  
+
+
+  
+
+
+  
+
+
+  
+
+
+  
+
+</div>
+
+<script>
+  const filterToggleBtn = document.getElementById("filterToggleBtn");
+  const filtersBox = document.getElementById("filtersBox");
+  if (filterToggleBtn && filtersBox) {
+    filterToggleBtn.addEventListener("click", function () {
+      filtersBox.classList.toggle("open");
+    });
+  }
+
+  const labels = [{% for r in daily_stats %}"{{ r.day }}",{% endfor %}];
+  const ordersData = [{% for r in daily_stats %}{{ r.orders }},{% endfor %}];
+  const revenueData = [{% for r in daily_stats %}{{ r.revenue|floatformat:2 }},{% endfor %}];
+
+  const chartEl = document.getElementById("ordersChart");
+  if (chartEl && labels.length > 0) {
+    new Chart(chartEl, {
+      type: "line",
+      data: {
+        labels: labels,
+        datasets: [
+          { label: "Buyurtmalar", data: ordersData, borderColor: "#2563eb", backgroundColor: "rgba(37,99,235,0.08)", tension: 0.35, yAxisID: "y" },
+          { label: "Tushum", data: revenueData, borderColor: "#16a34a", backgroundColor: "rgba(22,163,74,0.08)", tension: 0.35, yAxisID: "y1" }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        scales: {
+          y: { beginAtZero: true, position: "left" },
+          y1: { beginAtZero: true, position: "right", grid: { drawOnChartArea: false } }
+        }
+      }
+    });
+  }
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const doughnutColors = [
+    "#2563eb", "#16a34a", "#f97316", "#9333ea", "#dc2626",
+    "#0891b2", "#ca8a04", "#4f46e5", "#059669", "#be123c"
+  ];
+
+
+  const categoryLabels = [{% for row in categories|slice:":10" %}"{{ row.category_name|default:"Kategoriyasiz"|escapejs }}",{% endfor %}];
+  const categoryRevenueData = [{% for row in categories|slice:":10" %}{{ row.revenue|floatformat:2 }},{% endfor %}];
+
+  const categoriesEl = document.getElementById("categoriesChart");
+  if (categoriesEl && categoryLabels.length > 0) {
+    new Chart(categoriesEl, {
+      type: "doughnut",
+      data: {
+        labels: categoryLabels,
+        datasets: [{
+          data: categoryRevenueData,
+          backgroundColor: doughnutColors,
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: "bottom",
+            labels: {
+              boxWidth: 18,
+              padding: 16
+            }
+          }
+        },
+        cutout: "52%"
+      }
+    });
+  }
+
+  const topCustomerLabels = [{% for row in customers.top_customers|slice:":10" %}"{{ row.customer__full_name|default:"Noma’lum mijoz"|escapejs }}",{% endfor %}];
+  const topCustomerData = [{% for row in customers.top_customers|slice:":10" %}{{ row.total_spent|floatformat:2 }},{% endfor %}];
+
+  const topCustomersEl = document.getElementById("topCustomersChart");
+  if (topCustomersEl && topCustomerLabels.length > 0) {
+    new Chart(topCustomersEl, {
+      type: "doughnut",
+      data: {
+        labels: topCustomerLabels,
+        datasets: [{
+          data: topCustomerData,
+          backgroundColor: doughnutColors,
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: "bottom",
+            labels: {
+              boxWidth: 18,
+              padding: 16
+            }
+          }
+        },
+        cutout: "52%"
+      }
+    });
+  }
+
+  const storeLabels = [{% for row in stores|slice:":10" %}"{{ row.store_name|default:row.store_code|escapejs }}",{% endfor %}];
+  const storeRevenueData = [{% for row in stores|slice:":10" %}{{ row.revenue|floatformat:2 }},{% endfor %}];
+
+  const storesEl = document.getElementById("storesChart");
+  if (storesEl && storeLabels.length > 0) {
+    new Chart(storesEl, {
+      type: "doughnut",
+      data: {
+        labels: storeLabels,
+        datasets: [{
+          data: storeRevenueData,
+          backgroundColor: doughnutColors,
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: "bottom",
+            labels: {
+              boxWidth: 18,
+              padding: 16
+            }
+          }
+        },
+        cutout: "52%"
+      }
+    });
+  }
+});
+</script>
+
+{% endblock %}

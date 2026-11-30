@@ -1,0 +1,11 @@
+from django.urls import path
+from .views import SpringSaleProducts, CategoryListAPIView, ProductListAPIView, ProductDetailAPIView
+from .hero_api import HomeHeroBannerAPIView
+
+urlpatterns = [
+    path("spring-sale/", SpringSaleProducts.as_view()),
+    path("hero-banner/", HomeHeroBannerAPIView.as_view(), name="hero-banner"),
+    path("categories/", CategoryListAPIView.as_view(), name="category-list"),
+    path("products/", ProductListAPIView.as_view(), name="product-list"),
+    path("products/<str:sap_id>/", ProductDetailAPIView.as_view(), name="product-detail"),
+]
