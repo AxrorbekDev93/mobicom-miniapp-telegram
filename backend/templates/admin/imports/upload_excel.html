@@ -1,0 +1,193 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'admin_custom/admin_ui.css' %}">
+    <style>
+        .mc-upload-wrap{
+            max-width: 760px;
+            margin: 24px auto;
+        }
+        .mc-upload-card{
+            background:#fff;
+            border:1px solid #e5e7eb;
+            border-radius:18px;
+            padding:28px;
+            box-shadow:0 1px 2px rgba(0,0,0,.04);
+        }
+        .mc-upload-title{
+            margin:0 0 8px 0;
+            font-size:32px;
+            line-height:1.2;
+            font-weight:700;
+        }
+        .mc-upload-desc{
+            margin:0 0 24px 0;
+            color:#667085;
+            font-size:16px;
+        }
+        .mc-file-box{
+            border:1px dashed #cfd4dc;
+            border-radius:16px;
+            padding:20px;
+            background:#f9fafb;
+            margin-bottom:20px;
+        }
+        .mc-file-label{
+            display:block;
+            font-size:15px;
+            font-weight:600;
+            margin-bottom:14px;
+            color:#101828;
+        }
+        .mc-file-row{
+            display:flex;
+            gap:12px;
+            align-items:center;
+            flex-wrap:wrap;
+        }
+        .mc-hidden-input{
+            position:absolute;
+            left:-9999px;
+            width:1px;
+            height:1px;
+            opacity:0;
+        }
+        .mc-pick-btn{
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            padding:12px 18px;
+            border-radius:12px;
+            border:1px solid #16a34a;
+            background:#e8f7ee;
+            color:#166534;
+            font-weight:700;
+            text-decoration:none;
+            cursor:pointer;
+            transition:.15s ease;
+        }
+        .mc-pick-btn:hover{
+            background:#dcf3e5;
+        }
+        .mc-file-name{
+            min-height:22px;
+            font-size:15px;
+            color:#475467;
+        }
+        .mc-actions{
+            display:flex;
+            gap:12px;
+            flex-wrap:wrap;
+            margin-top:8px;
+        }
+        .mc-submit-btn{
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            padding:12px 18px;
+            border:none;
+            border-radius:12px;
+            background:#16a34a;
+            color:#fff;
+            font-weight:700;
+            cursor:pointer;
+        }
+        .mc-submit-btn:hover{
+            background:#15803d;
+        }
+        .mc-back-btn{
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            padding:12px 18px;
+            border-radius:12px;
+            border:1px solid #d0d5dd;
+            background:#fff;
+            color:#344054;
+            font-weight:700;
+            text-decoration:none;
+        }
+        .mc-back-btn:hover{
+            background:#f9fafb;
+        }
+        .errornote{
+            border-radius:12px;
+            margin-bottom:16px;
+        }
+        .mc-field-errors{
+            margin-top:10px;
+            color:#b42318;
+            font-size:14px;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+<div class="mc-upload-wrap">
+    <div class="mc-upload-card">
+        <h1 class="mc-upload-title">{{ title }}</h1>
+        <p class="mc-upload-desc">Excel faylni tanlang va keyin import qiling.</p>
+
+        <form method="post" enctype="multipart/form-data" novalidate>
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="errornote">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            {% for field in form %}
+                <div class="mc-file-box">
+                    <label class="mc-file-label" for="{{ field.id_for_label }}">
+                        {{ field.label }}
+                    </label>
+
+                    <div class="mc-file-row">
+                        {{ field.errors }}
+                        {{ field.as_widget|safe }}
+                        <label for="{{ field.id_for_label }}" class="mc-pick-btn">
+                            Faylni yuklash
+                        </label>
+                        <div class="mc-file-name" id="{{ field.id_for_label }}_name">
+                            Hozircha fayl tanlanmagan
+                        </div>
+                    </div>
+
+                    {% if field.help_text %}
+                        <p class="help" style="margin-top:10px;">{{ field.help_text }}</p>
+                    {% endif %}
+                </div>
+            {% endfor %}
+
+            <div class="mc-actions">
+                <button type="submit" class="mc-submit-btn">Import qilish</button>
+                <a href="../" class="mc-back-btn">Ortga qaytish</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const fileInputs = document.querySelectorAll('input[type="file"]');
+
+    fileInputs.forEach((input) => {
+        input.classList.add("mc-hidden-input");
+
+        const nameBox = document.getElementById(input.id + "_name");
+        if (!nameBox) return;
+
+        input.addEventListener("change", function () {
+            if (input.files && input.files.length > 0) {
+                nameBox.textContent = input.files[0].name;
+            } else {
+                nameBox.textContent = "Hozircha fayl tanlanmagan";
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

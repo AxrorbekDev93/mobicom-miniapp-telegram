@@ -1,0 +1,1 @@
+from .outlet_product_excel_importer import import_outlet_products_from_excel

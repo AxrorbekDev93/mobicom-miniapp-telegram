@@ -20,7 +20,6 @@ backend/media/
 backend/logs/
 backend/staticfiles/
 backend/backups/
-backend/imports/
 backend/.deep-link-state/
 *.sqlite3
 *.dump

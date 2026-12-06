@@ -1,0 +1,44 @@
+{% extends "admin/change_list.html" %}
+{% load static %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'admin_custom/admin_ui.css' %}">
+    <script src="{% static 'admin_custom/imports_ui.js' %}" defer></script>
+{% endblock %}
+
+{% block content %}
+<div class="mc-import-shell">
+    <div class="mc-import-top">
+        <div class="mc-card">
+            <h3>Excel yuklash</h3>
+            <p>Mahsulot, astatka, narx, personal va global chegirma fayllarini shu blokdan yuklang.</p>
+            <div id="mc-upload-tools" class="mc-toolbar">
+                <a href="upload-products-excel/" class="button mc-btn-upload">Mahsulot yuklash</a>
+                <a href="upload-stocks-excel/" class="button mc-btn-upload">Astatka yuklash</a>
+                <a href="upload-prices-excel/" class="button mc-btn-upload">Narx yuklash</a>
+                <a href="upload-personal-sales-excel/" class="button mc-btn-upload">Personal chegirma yuklash</a>
+                <a href="upload-global-sales-excel/" class="button mc-btn-upload">Global chegirma yuklash</a>
+                <a href="upload-outlet-products-excel/" class="button mc-btn-upload">Outlet yuklash</a>
+            </div>
+        </div>
+
+        <div class="mc-card">
+            <h3>Template yuklab olish</h3>
+            <p>To‘g‘ri formatdagi namunaviy fayllarni shu yerdan yuklab oling.</p>
+            <div id="mc-template-tools" class="mc-toolbar">
+                <a href="download-products-template/" class="button mc-btn-template">Mahsulot template</a>
+                <a href="download-stocks-template/" class="button mc-btn-template">Astatka template</a>
+                <a href="download-prices-template/" class="button mc-btn-template">Narx template</a>
+                <a href="download-personal-sale-template/" class="button mc-btn-template">Personal chegirma template</a>
+                <a href="download-global-sale-template/" class="button mc-btn-template">Global chegirma template</a>
+                <a href="download-outlet-products-template/" class="button mc-btn-template">Outlet template</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="mc-card mc-log-card">
+        {{ block.super }}
+    </div>
+</div>
+{% endblock %}
